@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PotatoCloud — Developer Storage Dashboard</title>
+  <style>
+    :root {
+      --bg: #070a12;
+      --card: rgba(17, 24, 39, 0.88);
+      --card2: #0f1626;
+      --border: rgba(148, 163, 184, 0.18);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent2: #818cf8;
+      --ok: #22c55e;
+      --err: #ef4444;
+    }
+    * { box-sizing: border-box; font-family: Inter, system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      background: radial-gradient(circle at top right, #131c36, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    .nav {
+      display: flex; justify-content: space-between; align-items: center;
+      max-width: 1060px; margin: 0 auto; padding: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand { font-weight: 800; font-size: 19px; display: flex; align-items: center; gap: 8px; }
+    .nav-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+    .wrap { max-width: 1060px; margin: 0 auto; padding: 20px 16px 60px; display: grid; gap: 18px; }
+    .card {
+      background: var(--card); backdrop-filter: blur(12px);
+      border: 1px solid var(--border); border-radius: 18px; padding: 20px;
+    }
+    h1, h2, h3 { margin: 0 0 10px; }
+    p { margin: 0 0 12px; color: var(--muted); font-size: 14px; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+    input, select, textarea {
+      background: var(--card2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 11px; padding: 10px 12px; font-size: 14px; flex: 1; min-width: 180px; outline: none;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+    button {
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: #04101c; border: 0; border-radius: 11px; padding: 10px 16px;
+      font-weight: 700; font-size: 13.5px; cursor: pointer;
+    }
+    button.sec { background: transparent; color: var(--text); border: 1px solid var(--border); }
+    button.dg { background: var(--err); color: #fff; }
+    button.sm { padding: 7px 12px; font-size: 12.5px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+    .box {
+      background: var(--card2); border: 1px solid var(--border);
+      border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .key-line {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      background: #060911; border: 1px solid var(--border); border-radius: 10px; padding: 6px 8px;
+    }
+    .key-line code {
+      background: transparent; border: 0; padding: 2px 4px; margin: 0;
+      word-break: break-all; flex: 1;
+    }
+    .badge {
+      display: inline-block; padding: 3px 9px; border-radius: 99px;
+      font-size: 11.5px; font-weight: 700; background: rgba(56, 189, 248, 0.16); color: var(--accent);
+    }
+    .badge.site { background: rgba(34, 197, 94, 0.16); color: var(--ok); }
+    code, pre {
+      background: #060911; border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px; font-family: ui-monospace, monospace; font-size: 12.5px;
+      color: #bae6fd; overflow-x: auto; display: block;
+    }
+    .thumb {
+      width: 100%; height: 140px; object-fit: cover; border-radius: 10px;
+      background: #060911; border: 1px solid var(--border);
+    }
+    .msg { font-size: 13px; margin-top: 6px; min-height: 18px; }
+    .ok { color: var(--ok); }
+    .err { color: var(--err); }
+    .hidden { display: none !important; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .stat { background: var(--card2); border: 1px solid var(--border); border-radius: 12px; padding: 12px; text-align: center; }
+    .stat b { font-size: 20px; display: block; color: var(--accent); }
+  </style>
+</head>
+<body>
+  <nav class="nav">
+    <div class="brand">🥔 PotatoCloud <span class="badge">Storage SaaS</span></div>
+    <div class="nav-btns hidden" id="navMenu">
+      <button class="sec sm" data-tab="buckets">Buckets & API</button>
+      <button class="sec sm" data-tab="files">Uploads & Sites</button>
+      <button class="sec sm" data-tab="sdk">SDK & Test</button>
+      <button class="sec sm" data-tab="profile">Profile</button>
+      <button class="dg sm" id="btnLogout">Logout</button>
+    </div>
+  </nav>
+
+  <main class="wrap">
+    <div class="card" id="workerBar">
+      <div class="row" style="margin-bottom:0;align-items:center">
+        <strong style="font-size:13.5px">Worker API URL:</strong>
+        <input id="workerInput" placeholder="https://your-worker.workers.dev" />
+      </div>
+    </div>
+
+    <div class="card" id="authView">
+      <div class="row">
+        <button id="tabLogin" class="sm">Login</button>
+        <button id="tabReg" class="sec sm">Create Account</button>
+      </div>
+      <h2 id="authHeading">Log in to your Developer Console</h2>
+      <div class="row">
+        <input id="authUser" placeholder="Username (a-z, 0-9, _)" />
+        <input id="authDisplay" placeholder="Display Name" class="hidden" />
+        <input id="authPass" type="password" placeholder="Password (min 8 chars)" />
+      </div>
+      <button id="btnAuthSubmit">Log in</button>
+      <div class="msg" id="authMsg"></div>
+    </div>
+
+    <section class="card hidden" id="view-buckets">
+      <h2>Create Storage Bucket</h2>
+      <p>প্রতিটি ওয়েবসাইট বা অ্যাপের জন্য আলাদা Bucket, API Key এবং Domain Binding তৈরি করুন।</p>
+      <div class="row">
+        <input id="bktName" placeholder="Bucket ID (e.g. blog-media)" />
+        <select id="bktMode">
+          <option value="byot">BYOT (Own Telegram Bot + Channel)</option>
+          <option value="shared">Shared Cloud Pool (500 MB)</option>
+        </select>
+      </div>
+      <div class="row" id="byotRow">
+        <input id="tgToken" placeholder="Telegram Bot Token (from @BotFather)" />
+        <input id="tgChat" placeholder="Channel Chat ID (e.g. -1001234567890)" />
+      </div>
+      <div class="row">
+        <input id="bktDomains" placeholder="Bind Domains (e.g. mysite.com, *.app.com or *)" value="*" />
+        <button id="btnCreateBucket">Create Bucket & API Key</button>
+      </div>
+
+      <div id="createdKeyAlert" class="box hidden" style="border-color:var(--ok);margin-top:10px">
+        <strong class="ok">API Key তৈরি হয়েছে! এটি নিরাপদ জায়গায় সেভ করুন:</strong>
+        <div class="key-line">
+          <code id="freshApiKey"></code>
+          <button class="sm" id="btnCopyFreshKey" type="button">Copy</button>
+        </div>
+      </div>
+      <div class="msg" id="bktMsg"></div>
+
+      <h3 style="margin-top:22px">Your Active Buckets & Domain Bindings</h3>
+      <div class="grid" id="bucketGrid"></div>
+    </section>
+
+    <section class="card hidden" id="view-files">
+      <div class="row" style="justify-content:space-between;align-items:center">
+        <div>
+          <h2>Uploaded Files & Source Sites</h2>
+          <p style="margin:0">কোন ওয়েবসাইট থেকে কোন ফাইল আপলোড হয়েছে তা এখানে দেখা যাবে।</p>
+        </div>
+        <div class="row" style="margin:0">
+          <select id="fileBucketSelect"></select>
+          <input id="siteFilter" placeholder="Filter by site or filename..." />
+          <button class="sec sm" id="btnRefreshFiles">↻ Refresh</button>
+        </div>
+      </div>
+      <div class="grid" id="filesGrid" style="margin-top:14px"></div>
+    </section>
+
+    <section class="card hidden" id="view-sdk">
+      <h2>Live Upload Tester</h2>
+      <p>আপনার API Key দিয়ে এখানেই ফাইল আপলোড করে সরাসরি লিংক টেস্ট করুন।</p>
+      <div class="row">
+        <input id="testApiKey" placeholder="Paste sk_live_... API Key" />
+        <input id="testFile" type="file" />
+        <button id="btnTestUpload">Upload Now</button>
+      </div>
+      <div id="testResult" class="hidden">
+        <p class="ok">Uploaded! Direct Public URL:</p>
+        <code id="testUrlOut"></code>
+      </div>
+      <div class="msg" id="testMsg"></div>
+
+      <h3 style="margin-top:22px">JavaScript Integration Code (যেকোনো সাইটে ব্যবহার করুন)</h3>
+      <pre id="sdkSnippet"></pre>
+    </section>
+
+    <section class="card hidden" id="view-profile">
+      <h2>Developer Profile</h2>
+      <div class="stats">
+        <div class="stat"><b id="stBuckets">0</b><span>Buckets</span></div>
+        <div class="stat"><b id="stFiles">0</b><span>Total Files</span></div>
+        <div class="stat"><b id="stStorage">0 MB</b><span>Used Storage</span></div>
+      </div>
+      <div class="row">
+        <input id="profDisplay" placeholder="Display Name" />
+        <input id="profNewPass" type="password" placeholder="New Password (optional)" />
+      </div>
+      <div class="row">
+        <textarea id="profBio" rows="2" placeholder="Bio / Project notes..."></textarea>
+      </div>
+      <button id="btnSaveProfile">Save Profile</button>
+      <div class="msg" id="profMsg"></div>
+    </section>
+  </main>
+
+  <script>
+    const DEFAULT_WORKER = "";
+    const $ = (id) => document.getElementById(id);
+    let token = localStorage.getItem("pc_tok") || "";
+    let authMode = "login";
+    let bucketsCache = [];
+    let filesCache = [];
+
+    function getSavedKeys() {
+      try { return JSON.parse(localStorage.getItem("pc_keys") || "{}"); }
+      catch { return {}; }
+    }
+    function saveBucketKey(bucketId, apiKey) {
+      if (!bucketId || !apiKey) return;
+      const map = getSavedKeys();
+      map[bucketId] = apiKey;
+      localStorage.setItem("pc_keys", JSON.stringify(map));
+    }
+
+    async function copyText(text, btn, doneLabel = "Copied ✓") {
+      if (!text || text.includes("•")) {
+        setMsg("bktMsg", "পুরো Key এই ব্রাউজারে সেভ নেই—Rotate Key চাপলে নতুন Key পাবেন।", true);
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+      }
+      if (btn) {
+        const prev = btn.textContent;
+        btn.textContent = doneLabel;
+        setTimeout(() => (btn.textContent = prev), 1400);
+      }
+    }
+
+    $("workerInput").value = localStorage.getItem("pc_url") || DEFAULT_WORKER;
+    $("workerInput").onchange = () => localStorage.setItem("pc_url", apiBase());
+
+    function apiBase() {
+      const u = $("workerInput").value.trim().replace(/\/+$/, "");
+      localStorage.setItem("pc_url", u);
+      return u;
+    }
+
+    function setMsg(id, text, err = false) {
+      const el = $(id);
+      el.textContent = text || "";
+      el.className = "msg " + (err ? "err" : "ok");
+    }
+
+    function fmtBytes(b) {
+      if (!b) return "0 KB";
+      return b >= 1048576 ? (b / 1048576).toFixed(2) + " MB" : Math.max(1, Math.round(b / 1024)) + " KB";
+    }
+
+    async function callApi(path, opts = {}) {
+      const base = apiBase();
+      if (!base) throw new Error("আগে Worker API URL দিন");
+      opts.headers = Object.assign({}, opts.headers);
+      if (token) opts.headers.Authorization = "Bearer " + token;
+      const res = await fetch(base + path, opts);
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 401) {
+        logout();
+        throw new Error("Session expired, please log in again");
+      }
+      if (!res.ok) throw new Error(data.error || "Request failed");
+      return data;
+    }
+
+    $("btnCopyFreshKey").onclick = function () {
+      copyText($("freshApiKey").textContent.trim(), this);
+    };
+
+    $("tabLogin").onclick = () => {
+      authMode = "login";
+      $("tabLogin").className = "sm";
+      $("tabReg").className = "sec sm";
+      $("authDisplay").classList.add("hidden");
+      $("authHeading").textContent = "Log in to your Developer Console";
+      $("btnAuthSubmit").textContent = "Log in";
+    };
+
+    $("tabReg").onclick = () => {
+      authMode = "register";
+      $("tabReg").className = "sm";
+      $("tabLogin").className = "sec sm";
+      $("authDisplay").classList.remove("hidden");
+      $("authHeading").textContent = "Create Developer Account";
+      $("btnAuthSubmit").textContent = "Create Account";
+    };
+
+    $("btnAuthSubmit").onclick = async () => {
+      try {
+        const endpoint = authMode === "login" ? "/auth/login" : "/auth/register";
+        const data = await callApi(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            username: $("authUser").value.trim(),
+            displayName: $("authDisplay").value.trim(),
+            password: $("authPass").value
+          })
+        });
+        token = data.token;
+        localStorage.setItem("pc_tok", token);
+        enterConsole();
+      } catch (e) {
+        setMsg("authMsg", e.message, true);
+      }
+    };
+
+    function logout() {
+      token = "";
+      localStorage.removeItem("pc_tok");
+      $("navMenu").classList.add("hidden");
+      $("authView").classList.remove("hidden");
+      ["buckets", "files", "sdk", "profile"].forEach((t) => $("view-" + t).classList.add("hidden"));
+    }
+    $("btnLogout").onclick = logout;
+
+    document.querySelectorAll("[data-tab]").forEach((btn) => {
+      btn.onclick = () => switchTab(btn.dataset.tab);
+    });
+
+    function switchTab(tab) {
+      ["buckets", "files", "sdk", "profile"].forEach((t) => {
+        $("view-" + t).classList.toggle("hidden", t !== tab);
+      });
+      if (tab === "files") loadBucketFiles();
+      if (tab === "sdk") updateSdkSnippet();
+    }
+
+    $("bktMode").onchange = () => {
+      $("byotRow").classList.toggle("hidden", $("bktMode").value !== "byot");
+    };
+
+    async function enterConsole() {
+      $("authView").classList.add("hidden");
+      $("navMenu").classList.remove("hidden");
+      switchTab("buckets");
+      await Promise.all([loadBuckets(), loadProfile()]);
+    }
+
+    async function loadProfile() {
+      try {
+        const data = await callApi("/me/profile");
+        const p = data.profile;
+        $("profDisplay").value = p.displayName || "";
+        $("profBio").value = p.bio || "";
+        $("stBuckets").textContent = bucketsCache.length;
+      } catch (e) {}
+    }
+
+    $("btnSaveProfile").onclick = async () => {
+      try {
+        await callApi("/me/profile", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            displayName: $("profDisplay").value,
+            bio: $("profBio").value,
+            newPassword: $("profNewPass").value
+          })
+        });
+        $("profNewPass").value = "";
+        setMsg("profMsg", "Profile updated ✓");
+      } catch (e) {
+        setMsg("profMsg", e.message, true);
+      }
+    };
+
+    async function loadBuckets() {
+      const data = await callApi("/me/buckets");
+      bucketsCache = data.buckets || [];
+      const savedKeys = getSavedKeys();
+
+      const totalFiles = bucketsCache.reduce((s, b) => s + (b.fileCount || 0), 0);
+      const totalBytes = bucketsCache.reduce((s, b) => s + (b.usedBytes || 0), 0);
+      $("stBuckets").textContent = bucketsCache.length;
+      $("stFiles").textContent = totalFiles;
+      $("stStorage").textContent = fmtBytes(totalBytes);
+
+      const sel = $("fileBucketSelect");
+      sel.innerHTML = "";
+      bucketsCache.forEach((b) => {
+        const opt = document.createElement("option");
+        opt.value = b.bucketId;
+        opt.textContent = `${b.bucketId} (${b.fileCount || 0} files)`;
+        sel.appendChild(opt);
+      });
+
+      const grid = $("bucketGrid");
+      grid.innerHTML = "";
+      if (!bucketsCache.length) {
+        grid.innerHTML = "<p>এখনও কোনো Bucket নেই। উপরে প্রথম Bucket তৈরি করুন।</p>";
+        return;
+      }
+
+      bucketsCache.forEach((b) => {
+        const fullKey = savedKeys[b.bucketId] || "";
+        const displayKey = fullKey || b.keyPreview || "";
+        const div = document.createElement("div");
+        div.className = "box";
+        div.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <strong>?? ${b.bucketId}</strong>
+            <span class="badge">${b.mode.toUpperCase()}</span>
+          </div>
+          <div style="font-size:12.5px;color:var(--muted)">API Key:</div>
+          <div class="key-line">
+            <code>${displayKey}</code>
+            <button class="sm" type="button" data-copy-key="${b.bucketId}">Copy</button>
+          </div>
+          <div style="font-size:12.5px;color:var(--muted)">
+            Storage: ${fmtBytes(b.usedBytes)} / ${fmtBytes(b.maxBytes)} · ${b.fileCount} files
+          </div>
+          <label style="font-size:12px;color:var(--muted)">Bound Domains (comma separated):</label>
+          <input value="${(b.boundDomains || ["*"]).join(", ")}" data-dom="${b.bucketId}" />
+          <div class="row" style="margin:0">
+            <button class="sm" data-save-dom="${b.bucketId}">Save Domain</button>
+            <button class="sec sm" data-rotate="${b.bucketId}">Rotate Key</button>
+          </div>
+        `;
+        grid.appendChild(div);
+      });
+
+      grid.querySelectorAll("[data-copy-key]").forEach((btn) => {
+        btn.onclick = () => {
+          const id = btn.dataset.copyKey;
+          const key = getSavedKeys()[id] || "";
+          copyText(key, btn);
+        };
+      });
+
+      grid.querySelectorAll("[data-save-dom]").forEach((btn) => {
+        btn.onclick = async () => {
+          const id = btn.dataset.saveDom;
+          const val = grid.querySelector(`[data-dom="${id}"]`).value;
+          try {
+            await callApi(`/me/buckets/${id}`, {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ boundDomains: val })
+            });
+            setMsg("bktMsg", `Domain updated for ${id} ✓`);
+            loadBuckets();
+          } catch (e) {
+            setMsg("bktMsg", e.message, true);
+          }
+        };
+      });
+
+      grid.querySelectorAll("[data-rotate]").forEach((btn) => {
+        btn.onclick = async () => {
+          const id = btn.dataset.rotate;
+          if (!confirm("নতুন API Key জেনারেট করলে পুরোনো Key কাজ করবে না। নিশ্চিত?")) return;
+          try {
+            const res = await callApi(`/me/buckets/${id}`, {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ rotateKey: true })
+            });
+            if (res.apiKey) {
+              saveBucketKey(id, res.apiKey);
+              $("createdKeyAlert").classList.remove("hidden");
+              $("freshApiKey").textContent = res.apiKey;
+              $("testApiKey").value = res.apiKey;
+            }
+            loadBuckets();
+          } catch (e) {
+            setMsg("bktMsg", e.message, true);
+          }
+        };
+      });
+    }
+
+    $("btnCreateBucket").onclick = async () => {
+      try {
+        const bktIdInput = $("bktName").value.trim().toLowerCase();
+        const res = await callApi("/me/buckets", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: bktIdInput,
+            mode: $("bktMode").value,
+            botToken: $("tgToken").value.trim(),
+            chatId: $("tgChat").value.trim(),
+            boundDomains: $("bktDomains").value.trim()
+          })
+        });
+        saveBucketKey(res.bucketId || bktIdInput, res.apiKey);
+        $("createdKeyAlert").classList.remove("hidden");
+        $("freshApiKey").textContent = res.apiKey;
+        $("testApiKey").value = res.apiKey;
+        $("bktName").value = "";
+        setMsg("bktMsg", "Bucket created ✓");
+        await loadBuckets();
+      } catch (e) {
+        setMsg("bktMsg", e.message, true);
+      }
+    };
+
+    async function loadBucketFiles() {
+      const bucketId = $("fileBucketSelect").value;
+      const grid = $("filesGrid");
+      if (!bucketId) {
+        grid.innerHTML = "<p>আগে একটি Bucket তৈরি করুন।</p>";
+        return;
+      }
+      grid.innerHTML = "<p>Loading files...</p>";
+      try {
+        const data = await callApi(`/me/buckets/${bucketId}/files`);
+        filesCache = data.files || [];
+        renderFiles();
+      } catch (e) {
+        grid.innerHTML = `<p class="err">${e.message}</p>`;
+      }
+    }
+
+    function renderFiles() {
+      const q = $("siteFilter").value.trim().toLowerCase();
+      const grid = $("filesGrid");
+      const list = filesCache.filter(
+        (f) => f.name.toLowerCase().includes(q) || f.sourceSite.toLowerCase().includes(q)
+      );
+      grid.innerHTML = "";
+      if (!list.length) {
+        grid.innerHTML = "<p>কোনো ফাইল পাওয়া যায়নি।</p>";
+        return;
+      }
+
+      list.forEach((f) => {
+        const isImg = f.mime.startsWith("image/");
+        const isVid = f.mime.startsWith("video/");
+        const mediaHtml = isImg
+          ? `<img class="thumb" src="${f.url}" loading="lazy" alt="">`
+          : isVid
+          ? `<video class="thumb" src="${f.url}" muted preload="metadata"></video>`
+          : `<div class="thumb" style="display:grid;place-items:center;font-size:28px">📄</div>`;
+
+        const div = document.createElement("div");
+        div.className = "box";
+        div.innerHTML = `
+          ${mediaHtml}
+          <strong style="word-break:break-all">${f.name}</strong>
+          <div><span class="badge site">🌐 Site: ${f.sourceSite}</span></div>
+          <div style="font-size:12px;color:var(--muted)">
+            ${fmtBytes(f.size)} · ${f.uploadedAt ? new Date(f.uploadedAt).toLocaleString() : ""}
+          </div>
+          <div class="row" style="margin:0">
+            <button class="sm" data-copy="${f.url}">Copy Link</button>
+            <a href="${f.url}" target="_blank" style="text-decoration:none"><button class="sec sm" type="button">Open</button></a>
+            <button class="dg sm" data-del="${f.fileKey}">Delete</button>
+          </div>
+        `;
+        grid.appendChild(div);
+      });
+
+      grid.querySelectorAll("[data-copy]").forEach((b) => {
+        b.onclick = () => copyText(b.dataset.copy, b);
+      });
+
+      grid.querySelectorAll("[data-del]").forEach((b) => {
+        b.onclick = async () => {
+          const bucketId = $("fileBucketSelect").value;
+          if (!confirm("ফাইলটি ডিলিট করলে লিংক বন্ধ হয়ে যাবে। নিশ্চিত?")) return;
+          await callApi(`/me/buckets/${bucketId}/files/${b.dataset.del}`, { method: "DELETE" });
+          loadBucketFiles();
+          loadBuckets();
+        };
+      });
+    }
+
+    $("fileBucketSelect").onchange = loadBucketFiles;
+    $("btnRefreshFiles").onclick = loadBucketFiles;
+    $("siteFilter").oninput = renderFiles;
+
+    function updateSdkSnippet() {
+      const base = apiBase() || "https://your-worker.workers.dev";
+      $("sdkSnippet").textContent = `async function uploadMedia(file) {
+  const formData = new FormData();
+  formData.append("file", file);
+
+  const res = await fetch("${base}/v1/upload", {
+    method: "POST",
+    headers: {
+      "X-API-Key": "sk_live_YOUR_BUCKET_API_KEY"
+    },
+    body: formData
+  });
+
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error);
+  return data.url;
+}`;
+    }
+
+    $("btnTestUpload").onclick = async () => {
+      const key = $("testApiKey").value.trim();
+      const file = $("testFile").files[0];
+      if (!key || !file) return setMsg("testMsg", "API Key এবং ফাইল দুটোই দিন", true);
+
+      setMsg("testMsg", "Uploading...");
+      try {
+        const fd = new FormData();
+        fd.append("file", file);
+        const res = await fetch(apiBase() + "/v1/upload", {
+          method: "POST",
+          headers: { "X-API-Key": key },
+          body: fd
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Upload failed");
+        $("testResult").classList.remove("hidden");
+        $("testUrlOut").textContent = data.url;
+        setMsg("testMsg", "Upload successful ✓");
+        loadBuckets();
+      } catch (e) {
+        setMsg("testMsg", e.message, true);
+      }
+    };
+
+    if (token && apiBase()) enterConsole();
+  </script>
+</body>
+  </html>
