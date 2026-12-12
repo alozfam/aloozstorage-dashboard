@@ -23,31 +23,36 @@
       background: radial-gradient(circle at top right, #131c36, var(--bg) 55%);
       color: var(--text);
       min-height: 100vh;
+      overflow-x: hidden;
     }
     .nav {
-      display: flex; justify-content: space-between; align-items: center;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
       max-width: 1060px; margin: 0 auto; padding: 16px;
       border-bottom: 1px solid var(--border);
     }
-    .brand { font-weight: 800; font-size: 19px; display: flex; align-items: center; gap: 8px; }
+    .brand { font-weight: 800; font-size: 19px; display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
     .nav-btns { display: flex; gap: 8px; flex-wrap: wrap; }
-    .wrap { max-width: 1060px; margin: 0 auto; padding: 20px 16px 60px; display: grid; gap: 18px; }
+    .wrap { max-width: 1060px; margin: 0 auto; padding: 20px 16px 60px; display: grid; gap: 18px; width: 100%; }
     .card {
       background: var(--card); backdrop-filter: blur(12px);
       border: 1px solid var(--border); border-radius: 18px; padding: 20px;
+      min-width: 0; max-width: 100%;
     }
-    h1, h2, h3 { margin: 0 0 10px; }
-    p { margin: 0 0 12px; color: var(--muted); font-size: 14px; }
-    .row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+    h1, h2, h3 { margin: 0 0 10px; word-break: break-word; }
+    p { margin: 0 0 12px; color: var(--muted); font-size: 14px; word-break: break-word; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; min-width: 0; }
     input, select, textarea {
       background: var(--card2); color: var(--text); border: 1px solid var(--border);
-      border-radius: 11px; padding: 10px 12px; font-size: 14px; flex: 1; min-width: 180px; outline: none;
+      border-radius: 11px; padding: 10px 12px; font-size: 14px; flex: 1 1 180px; min-width: 0; max-width: 100%; outline: none;
+    }
+    input[type="file"] {
+      width: 100%; max-width: 100%; font-size: 13px;
     }
     input:focus, select:focus, textarea:focus { border-color: var(--accent); }
     button {
       background: linear-gradient(135deg, var(--accent), var(--accent2));
       color: #04101c; border: 0; border-radius: 11px; padding: 10px 16px;
-      font-weight: 700; font-size: 13.5px; cursor: pointer;
+      font-weight: 700; font-size: 13.5px; cursor: pointer; max-width: 100%;
     }
     button.sec { background: transparent; color: var(--text); border: 1px solid var(--border); }
     button.dg { background: var(--err); color: #fff; }
@@ -55,15 +60,15 @@
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
     .box {
       background: var(--card2); border: 1px solid var(--border);
-      border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 8px;
+      border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 8px; min-width: 0;
     }
     .key-line {
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      background: #060911; border: 1px solid var(--border); border-radius: 10px; padding: 6px 8px;
+      background: #060911; border: 1px solid var(--border); border-radius: 10px; padding: 6px 8px; min-width: 0;
     }
     .key-line code {
       background: transparent; border: 0; padding: 2px 4px; margin: 0;
-      word-break: break-all; flex: 1;
+      word-break: break-all; flex: 1; min-width: 0;
     }
     .badge {
       display: inline-block; padding: 3px 9px; border-radius: 99px;
@@ -73,13 +78,16 @@
     code, pre {
       background: #060911; border: 1px solid var(--border); border-radius: 10px;
       padding: 10px; font-family: ui-monospace, monospace; font-size: 12.5px;
-      color: #bae6fd; overflow-x: auto; display: block;
+      color: #bae6fd; overflow-x: auto; display: block; max-width: 100%; min-width: 0;
+    }
+    pre {
+      white-space: pre-wrap; word-break: break-word;
     }
     .thumb {
       width: 100%; height: 140px; object-fit: cover; border-radius: 10px;
       background: #060911; border: 1px solid var(--border);
     }
-    .msg { font-size: 13px; margin-top: 6px; min-height: 18px; }
+    .msg { font-size: 13px; margin-top: 6px; min-height: 18px; word-break: break-word; }
     .ok { color: var(--ok); }
     .err { color: var(--err); }
     .hidden { display: none !important; }
@@ -99,146 +107,187 @@
       min-width: auto; width: 15px; height: 15px; padding: 0; margin: 0;
       accent-color: var(--accent); cursor: pointer;
     }
+    .logout-confirm-box {
+      background: var(--card2); border: 1px solid var(--border);
+      border-radius: 14px; padding: 14px; margin-top: 14px;
+    }
+    .lock-wrap {
+      min-height: 82vh; display: grid; place-items: center; padding: 20px 14px;
+    }
+    .lock-card {
+      width: 100%; max-width: 390px;
+      background: var(--card); backdrop-filter: blur(12px);
+      border: 1px solid var(--border); border-radius: 20px; padding: 26px 22px;
+      text-align: center;
+    }
+    .lock-icon { font-size: 32px; margin-bottom: 10px; }
+    .lock-card input { width: 100%; margin-bottom: 12px; }
+    .lock-card button { width: 100%; }
   </style>
 </head>
 <body>
-  <nav class="nav">
-    <div class="brand">📦 AloozStorage <span class="badge">Cloud KV</span></div>
-    <div class="nav-btns hidden" id="navMenu">
-      <button class="sec sm" data-tab="buckets">Buckets & API</button>
-      <button class="sec sm" data-tab="files">Uploads & Sites</button>
-      <button class="sec sm" data-tab="sdk">SDK & Test</button>
-      <button class="sec sm" data-tab="profile">Profile</button>
-      <button class="dg sm" id="btnLogout">Logout</button>
+  <!-- Site Gate Lock Screen -->
+  <div class="lock-wrap" id="siteGateView">
+    <div class="lock-card">
+      <div class="lock-icon">🔒</div>
+      <h2 style="margin-bottom:4px">AloozStorage</h2>
+      <p style="margin-bottom:16px">Private area. Enter the password to continue.</p>
+      <input id="siteGatePass" type="password" placeholder="Password" autocomplete="current-password" />
+      <button id="btnUnlockSite" type="button">Unlock</button>
+      <div class="msg" id="siteGateMsg"></div>
     </div>
-  </nav>
+  </div>
 
-  <main class="wrap">
-    <section class="card hidden" id="mediaViewerCard">
-      <div class="row" style="justify-content:space-between;align-items:center">
-        <div>
-          <h2 id="viewerTitle">Media Preview</h2>
-          <p id="viewerMeta" style="margin:0"></p>
+  <!-- Protected Dashboard App -->
+  <div id="protectedApp" class="hidden">
+    <nav class="nav">
+      <div class="brand">📦 AloozStorage <span class="badge">Cloud KV</span></div>
+      <div class="nav-btns hidden" id="navMenu">
+        <button class="sec sm" data-tab="buckets">Buckets & API</button>
+        <button class="sec sm" data-tab="files">Uploads & Sites</button>
+        <button class="sec sm" data-tab="sdk">SDK & Test</button>
+        <button class="sec sm" data-tab="profile">Profile</button>
+      </div>
+    </nav>
+
+    <main class="wrap">
+      <section class="card hidden" id="mediaViewerCard">
+        <div class="row" style="justify-content:space-between;align-items:center">
+          <div>
+            <h2 id="viewerTitle">Media Preview</h2>
+            <p id="viewerMeta" style="margin:0"></p>
+          </div>
+          <button class="sec sm" type="button" id="btnCloseViewer">Back</button>
         </div>
-        <button class="sec sm" type="button" id="btnCloseViewer">Back</button>
-      </div>
-      <div id="viewerBody" style="margin-top:10px"></div>
-    </section>
+        <div id="viewerBody" style="margin-top:10px"></div>
+      </section>
 
-    <div class="card" id="workerBar">
-      <div class="row" style="margin-bottom:0;align-items:center">
-        <strong style="font-size:13.5px">Worker API URL:</strong>
-        <input id="workerInput" placeholder="https://aloozstorage.alozfam.workers.dev" />
-      </div>
-    </div>
-
-    <div class="card" id="authView">
-      <div class="row">
-        <button id="tabLogin" class="sm">Login</button>
-        <button id="tabReg" class="sec sm">Create Account</button>
-      </div>
-      <h2 id="authHeading">Log in to your Developer Console</h2>
-      <div class="row">
-        <input id="authUser" placeholder="Username (a-z, 0-9, _)" />
-        <input id="authDisplay" placeholder="Display Name" class="hidden" />
-        <input id="authPass" type="password" placeholder="Password (min 8 chars)" />
-      </div>
-      <button id="btnAuthSubmit">Log in</button>
-      <div class="msg" id="authMsg"></div>
-    </div>
-
-    <section class="card hidden" id="view-buckets">
-      <h2>Create Bucket & API Key</h2>
-      <p>প্রতিটি ওয়েবসাইট বা অ্যাপের জন্য আলাদা Bucket, API Key এবং Domain Binding তৈরি করুন।</p>
-      <div class="row">
-        <input id="bktName" placeholder="Bucket ID (e.g. blog-media)" />
-        <select id="bktMode">
-          <option value="byot">BYOT (Own Telegram Bot + Channel)</option>
-          <option value="shared">Shared Cloud Pool (500 MB)</option>
-        </select>
-      </div>
-      <div class="row" id="byotRow">
-        <input id="tgToken" placeholder="Telegram Bot Token (from @BotFather)" />
-        <input id="tgChat" placeholder="Channel Chat ID (e.g. -1001234567890)" />
-      </div>
-      <div class="row" style="align-items:center">
-        <div class="tick-inline">
-          <span>Bound Domain:</span>
-          <label><input type="radio" name="newBoundYesNo" value="yes" checked /> Yes</label>
-          <label><input type="radio" name="newBoundYesNo" value="no" /> No</label>
-        </div>
-        <input id="bktDomains" placeholder="Bind Domains full links (e.g. https://mysite.com, https://app.com/upload)" value="*" />
-        <button id="btnCreateBucket">Create Bucket & API Key</button>
-      </div>
-
-      <div id="createdKeyAlert" class="box hidden" style="border-color:var(--ok);margin-top:10px">
-        <strong class="ok">API Key তৈরি হয়েছে (Cloudflare KV ও Telegram-এ সেভ হয়েছে):</strong>
-        <div class="key-line">
-          <code id="freshApiKey"></code>
-          <button class="sm" id="btnCopyFreshKey" type="button">Copy</button>
+      <div class="card" id="workerBar">
+        <div class="row" style="margin-bottom:0;align-items:center">
+          <strong style="font-size:13.5px">Worker API URL:</strong>
+          <input id="workerInput" placeholder="https://aloozstorage.alozfam.workers.dev" />
         </div>
       </div>
-      <div class="msg" id="bktMsg"></div>
 
-      <h3 style="margin-top:22px">Your Active Buckets & Domain Bindings</h3>
-      <div class="grid" id="bucketGrid"></div>
-    </section>
-
-    <section class="card hidden" id="view-files">
-      <div class="row" style="justify-content:space-between;align-items:center">
-        <div>
-          <h2>Uploaded Files & Source Sites</h2>
-          <p style="margin:0">কোন ওয়েবসাইট থেকে কোন ফাইল আপলোড হয়েছে তা এখানে দেখা যাবে।</p>
+      <div class="card" id="authView">
+        <div class="row">
+          <button id="tabLogin" class="sm">Login</button>
+          <button id="tabReg" class="sec sm">Create Account</button>
         </div>
-        <div class="row" style="margin:0">
-          <select id="fileBucketSelect"></select>
-          <input id="siteFilter" placeholder="Filter by site or filename..." />
-          <button class="sec sm" id="btnRefreshFiles">↻ Refresh</button>
+        <h2 id="authHeading">Log in to your Developer Console</h2>
+        <div class="row">
+          <input id="authUser" placeholder="Username (a-z, 0-9, _)" />
+          <input id="authDisplay" placeholder="Display Name" class="hidden" />
+          <input id="authPass" type="password" placeholder="Password (min 8 chars)" />
         </div>
+        <button id="btnAuthSubmit">Log in</button>
+        <div class="msg" id="authMsg"></div>
       </div>
-      <div class="grid" id="filesGrid" style="margin-top:14px"></div>
-    </section>
 
-    <section class="card hidden" id="view-sdk">
-      <h2>Live Upload Tester</h2>
-      <p>আপনার API Key দিয়ে এখানেই ফাইল আপলোড করে সরাসরি লিংক টেস্ট করুন।</p>
-      <div class="row">
-        <input id="testApiKey" placeholder="Paste bucket API Key here" />
-        <input id="testFile" type="file" />
-        <button id="btnTestUpload">Upload Now</button>
-      </div>
-      <div id="testResult" class="hidden">
-        <p class="ok">Uploaded! Direct Public URL:</p>
-        <code id="testUrlOut"></code>
-      </div>
-      <div class="msg" id="testMsg"></div>
+      <section class="card hidden" id="view-buckets">
+        <h2>Create Storage Bucket</h2>
+        <p>প্রতিটি ওয়েবসাইট বা অ্যাপের জন্য আলাদা Bucket, API Key এবং Domain Binding তৈরি করুন।</p>
+        <div class="row">
+          <input id="bktName" placeholder="Bucket ID (e.g. blog-media)" />
+          <select id="bktMode">
+            <option value="byot">BYOT (Own Telegram Bot + Channel)</option>
+            <option value="shared">Shared Cloud Pool (500 MB)</option>
+          </select>
+        </div>
+        <div class="row" id="byotRow">
+          <input id="tgToken" placeholder="Telegram Bot Token (from @BotFather)" />
+          <input id="tgChat" placeholder="Channel Chat ID (e.g. -1001234567890)" />
+        </div>
+        <div class="row" style="align-items:center">
+          <div class="tick-inline">
+            <span>Bound Domain:</span>
+            <label><input type="radio" name="newBoundYesNo" value="yes" checked /> Yes</label>
+            <label><input type="radio" name="newBoundYesNo" value="no" /> No</label>
+          </div>
+          <input id="bktDomains" placeholder="Bind Domains full links (e.g. https://mysite.com, https://app.com/upload)" value="*" />
+          <button id="btnCreateBucket">Create Bucket & API Key</button>
+        </div>
 
-      <h3 style="margin-top:22px">JavaScript Integration Code (যেকোনো সাইটে ব্যবহার করুন)</h3>
-      <pre id="sdkSnippet"></pre>
-    </section>
+        <div id="createdKeyAlert" class="box hidden" style="border-color:var(--ok);margin-top:10px">
+          <strong class="ok">API Key তৈরি হয়েছে (Cloudflare KV ও Telegram-এ সেভ হয়েছে):</strong>
+          <div class="key-line">
+            <code id="freshApiKey"></code>
+            <button class="sm" id="btnCopyFreshKey" type="button">Copy</button>
+          </div>
+        </div>
+        <div class="msg" id="bktMsg"></div>
 
-    <section class="card hidden" id="view-profile">
-      <h2>Developer Profile</h2>
-      <div class="stats">
-        <div class="stat"><b id="stBuckets">0</b><span>Buckets</span></div>
-        <div class="stat"><b id="stFiles">0</b><span>Total Files</span></div>
-        <div class="stat"><b id="stStorage">0 MB</b><span>Used Storage</span></div>
-      </div>
-      <div class="row">
-        <input id="profDisplay" placeholder="Display Name" />
-        <input id="profNewPass" type="password" placeholder="New Password (optional)" />
-      </div>
-      <div class="row">
-        <textarea id="profBio" rows="2" placeholder="Bio / Project notes..."></textarea>
-      </div>
-      <button id="btnSaveProfile">Save Profile</button>
-      <div class="msg" id="profMsg"></div>
-    </section>
-  </main>
+        <h3 style="margin-top:22px">Your Active Buckets & Domain Bindings</h3>
+        <div class="grid" id="bucketGrid"></div>
+      </section>
+
+      <section class="card hidden" id="view-files">
+        <div class="row" style="justify-content:space-between;align-items:center">
+          <div>
+            <h2>Uploaded Files & Source Sites</h2>
+            <p style="margin:0">কোন ওয়েবসাইট থেকে কোন ফাইল আপলোড হয়েছে তা এখানে দেখা যাবে।</p>
+          </div>
+          <div class="row" style="margin:0">
+            <select id="fileBucketSelect"></select>
+            <input id="siteFilter" placeholder="Filter by site or filename..." />
+            <button class="sec sm" id="btnRefreshFiles">↻ Refresh</button>
+          </div>
+        </div>
+        <div class="grid" id="filesGrid" style="margin-top:14px"></div>
+      </section>
+
+      <section class="card hidden" id="view-sdk">
+        <h2>Live Upload Tester</h2>
+        <p>আপনার API Key দিয়ে এখানেই ফাইল আপলোড করে সরাসরি লিংক টেস্ট করুন।</p>
+        <div class="row">
+          <input id="testApiKey" placeholder="Paste bucket API Key here" />
+          <input id="testFile" type="file" />
+          <button id="btnTestUpload">Upload Now</button>
+        </div>
+        <div id="testResult" class="hidden">
+          <p class="ok">Uploaded! Direct Public URL:</p>
+          <code id="testUrlOut"></code>
+        </div>
+        <div class="msg" id="testMsg"></div>
+
+        <h3 style="margin-top:22px">JavaScript Integration Code (যেকোনো সাইটে ব্যবহার করুন)</h3>
+        <pre id="sdkSnippet"></pre>
+      </section>
+
+      <section class="card hidden" id="view-profile">
+        <h2>Developer Profile</h2>
+        <div class="stats">
+          <div class="stat"><b id="stBuckets">0</b><span>Buckets</span></div>
+          <div class="stat"><b id="stFiles">0</b><span>Total Files</span></div>
+          <div class="stat"><b id="stStorage">0 MB</b><span>Used Storage</span></div>
+        </div>
+        <div class="row">
+          <input id="profDisplay" placeholder="Display Name" />
+          <input id="profNewPass" type="password" placeholder="New Password (optional)" />
+        </div>
+        <div class="row">
+          <textarea id="profBio" rows="2" placeholder="Bio / Project notes..."></textarea>
+        </div>
+        <div class="row" style="margin-bottom:0;align-items:center">
+          <button id="btnSaveProfile">Save Profile</button>
+          <button class="dg sm" type="button" id="btnLogout">Logout</button>
+        </div>
+        <div class="logout-confirm-box hidden" id="logoutConfirmBox">
+          <p style="margin:0 0 10px;color:var(--text);font-weight:600">You want to logout</p>
+          <div class="row" style="margin:0">
+            <button class="sec sm" type="button" id="btnCancelLogout">Cancel</button>
+            <button class="dg sm" type="button" id="btnConfirmLogout">Confirm</button>
+          </div>
+        </div>
+        <div class="msg" id="profMsg"></div>
+      </section>
+    </main>
+  </div>
 
   <script>
     const DEFAULT_WORKER = "https://aloozstorage.alozfam.workers.dev";
     const DASHBOARD_BASE = "https://alozfam.github.io/aloozstorage-dashboard/";
+    const SITE_UNLOCK_KEY = "pc_site_unlocked";
     const $ = (id) => document.getElementById(id);
     let token = localStorage.getItem("pc_tok") || "";
     let authMode = "login";
@@ -379,6 +428,52 @@
       return b >= 1048576 ? (b / 1048576).toFixed(2) + " MB" : Math.max(1, Math.round(b / 1024)) + " KB";
     }
 
+    function showUnlockedDashboard() {
+      sessionStorage.setItem(SITE_UNLOCK_KEY, "1");
+      $("siteGateView").classList.add("hidden");
+      $("protectedApp").classList.remove("hidden");
+      initQueryViewer();
+      if (token && apiBase()) enterConsole();
+    }
+
+    function showLockedGate() {
+      sessionStorage.removeItem(SITE_UNLOCK_KEY);
+      $("protectedApp").classList.add("hidden");
+      $("siteGateView").classList.remove("hidden");
+    }
+
+    $("btnUnlockSite").onclick = async () => {
+      const pass = $("siteGatePass").value;
+      if (!pass) {
+        setMsg("siteGateMsg", "Password দিন", true);
+        return;
+      }
+      $("btnUnlockSite").disabled = true;
+      setMsg("siteGateMsg", "Verifying...", false);
+      try {
+        const res = await fetch(apiBase() + "/auth/site-unlock", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ password: pass })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.ok) {
+          throw new Error(data.error || "Wrong password");
+        }
+        $("siteGatePass").value = "";
+        setMsg("siteGateMsg", "", false);
+        showUnlockedDashboard();
+      } catch (e) {
+        setMsg("siteGateMsg", e.message || "Wrong password", true);
+      } finally {
+        $("btnUnlockSite").disabled = false;
+      }
+    };
+
+    $("siteGatePass").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") $("btnUnlockSite").click();
+    });
+
     async function callApi(path, opts = {}) {
       const base = apiBase();
       if (!base) throw new Error("আগে Worker API URL দিন");
@@ -439,11 +534,22 @@
     function logout() {
       token = "";
       localStorage.removeItem("pc_tok");
+      $("logoutConfirmBox").classList.add("hidden");
       $("navMenu").classList.add("hidden");
       $("authView").classList.remove("hidden");
       ["buckets", "files", "sdk", "profile"].forEach((t) => $("view-" + t).classList.add("hidden"));
+      showLockedGate();
     }
-    $("btnLogout").onclick = logout;
+
+    $("btnLogout").onclick = () => {
+      $("logoutConfirmBox").classList.remove("hidden");
+    };
+
+    $("btnCancelLogout").onclick = () => {
+      $("logoutConfirmBox").classList.add("hidden");
+    };
+
+    $("btnConfirmLogout").onclick = logout;
 
     document.querySelectorAll("[data-tab]").forEach((btn) => {
       btn.onclick = () => switchTab(btn.dataset.tab);
@@ -453,6 +559,9 @@
       ["buckets", "files", "sdk", "profile"].forEach((t) => {
         $("view-" + t).classList.toggle("hidden", t !== tab);
       });
+      if (tab !== "profile") {
+        $("logoutConfirmBox").classList.add("hidden");
+      }
       if (tab === "files") loadBucketFiles();
       if (tab === "sdk") updateSdkSnippet();
     }
@@ -795,8 +904,11 @@
       }
     };
 
-    initQueryViewer();
-    if (token && apiBase()) enterConsole();
+    if (sessionStorage.getItem(SITE_UNLOCK_KEY) === "1") {
+      showUnlockedDashboard();
+    } else {
+      showLockedGate();
+    }
   </script>
 </body>
 </html>
