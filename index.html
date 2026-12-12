@@ -148,7 +148,7 @@
     </div>
 
     <section class="card hidden" id="view-buckets">
-      <h2>Create Storage Bucket</h2>
+      <h2>Create Bucket & API Key</h2>
       <p>প্রতিটি ওয়েবসাইট বা অ্যাপের জন্য আলাদা Bucket, API Key এবং Domain Binding তৈরি করুন।</p>
       <div class="row">
         <input id="bktName" placeholder="Bucket ID (e.g. blog-media)" />
@@ -541,7 +541,6 @@
           <div style="font-size:12.5px;color:var(--muted)">Route Key:</div>
           <div class="key-line">
             <code>${routeKey}</code>
-            <button class="sec sm" type="button" data-edit="${b.bucketId}">${isEditing ? "Close" : "Edit"}</button>
           </div>
           <div style="font-size:12.5px;color:var(--muted)">API Key:</div>
           <div class="key-line">
@@ -549,9 +548,9 @@
             <button class="sm" type="button" data-copy-val="${fullKey}">Copy</button>
           </div>
           <div style="font-size:12.5px;color:var(--muted)">
-            Storage: ${fmtBytes(b.usedBytes)} / ${fmtBytes(b.maxBytes)} · ${b.fileCount} files · Bound: <strong>${isYes ? "Yes" : "No"}</strong>
+            Storage: ${fmtBytes(b.usedBytes)} / ${fmtBytes(b.maxBytes)} · ${b.fileCount} files · Bound: ${isYes ? "Yes" : "No"}
           </div>
-          <div style="font-size:12px;color:var(--muted);word-break:break-all">
+          <div style="font-size:12.5px;color:var(--muted);word-break:break-all">
             Bound Domains: ${isYes ? (domainLinks.join(", ") || "None") : "Any site (No)"}
           </div>
           <div class="${isEditing ? "" : "hidden"}" style="display:flex;flex-direction:column;gap:8px;padding-top:6px;border-top:1px solid var(--border)">
@@ -563,9 +562,10 @@
             </div>
             <input value="${domainLinks.join(", ")}" data-dom="${b.bucketId}" placeholder="Full site links (e.g. https://site.com, https://app.com/path)" />
           </div>
-          <div class="row" style="margin:0">
+          <div class="row" style="margin:0;align-items:center">
             <button class="sm" data-save-dom="${b.bucketId}">Save Domain</button>
             <button class="sec sm" data-rotate="${b.bucketId}">Rotate Key</button>
+            <button class="sec sm" type="button" data-edit="${b.bucketId}">${isEditing ? "Close" : "Edit"}</button>
           </div>
         `;
         grid.appendChild(div);
