@@ -81,6 +81,10 @@
       width: 100%; height: 140px; object-fit: cover; border-radius: 10px;
       background: #060911; border: 1px solid var(--border);
     }
+    .viewer-media {
+      width: 100%; max-height: 460px; object-fit: contain; border-radius: 12px;
+      background: #060911; border: 1px solid var(--border);
+    }
     .msg { font-size: 13px; margin-top: 6px; min-height: 18px; }
     .ok { color: var(--ok); }
     .err { color: var(--err); }
@@ -124,6 +128,25 @@
   </nav>
 
   <main class="wrap">
+    <!-- Direct Media Link Viewer (?type=pic|vdo|file&id=...) -->
+    <section class="card hidden" id="mediaViewerCard">
+      <div class="row" style="justify-content:space-between;align-items:center">
+        <div>
+          <h2 id="viewerTitle">Media Viewer</h2>
+          <p id="viewerMeta" style="margin:0"></p>
+        </div>
+        <button class="sec sm" type="button" id="btnCloseViewer">← Back to Dashboard</button>
+      </div>
+      <div id="viewerContent" style="margin-top:12px"></div>
+      <div style="margin-top:12px">
+        <label style="font-size:12px;color:var(--muted)">Dashboard Link:</label>
+        <div class="key-line">
+          <code id="viewerShareLink"></code>
+          <button class="sm" type="button" id="btnCopyViewerLink">Copy Link</button>
+        </div>
+      </div>
+    </section>
+
     <div class="card" id="workerBar">
       <div class="row" style="margin-bottom:0;align-items:center">
         <strong style="font-size:13.5px">Worker API URL:</strong>
@@ -216,7 +239,7 @@
         <button id="btnTestUpload">Upload Now</button>
       </div>
       <div id="testResult" class="hidden">
-        <p class="ok">Uploaded! Direct Public URL:</p>
+        <p class="ok">Uploaded! Dashboard Link & Direct URL:</p>
         <code id="testUrlOut"></code>
       </div>
       <div class="msg" id="testMsg"></div>
@@ -246,12 +269,36 @@
 
   <script>
     const DEFAULT_WORKER = "https://aloozstorage.alozfam.workers.dev";
+    const DASHBOARD_BASE = "https://alozfam.github.io/aloozstorage-dashboard/";
     const $ = (id) => document.getElementById(id);
     let token = localStorage.getItem("pc_tok") || "";
     let authMode = "login";
     let bucketsCache = [];
     let filesCache = [];
     const openEditBuckets = new Set();
+
+    function resolveMediaType(mime = "", fileName = "") {
+      const m = String(mime || "").toLowerCase();
+      const n = String(fileName || "").toLowerCase();
+      if (m.startsWith("image/") || /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/.test(n)) {
+        return "pic";
+      }
+      if (m.startsWith("video/") || /\.(mp4|webm|mov|mkv|avi)$/.test(n)) {
+        return "vdo";
+      }
+      return "file";
+    }
+
+    function buildDashboardItemLink(fileObj = {}) {
+      const rawId = fileObj.fileKey || fileObj.id || fileObj.name || "";
+      const type = resolveMediaType(fileObj.mime || "", fileObj.name || rawId);
+      const u = new URL(DASHBOARD_BASE);
+      u.searchParams.set("type", type);
+      if (rawId) u.searchParams.set("id", String(rawId));
+      if (fileObj.url) u.searchParams.set("src", String(fileObj.url));
+      if (fileObj.name) u.searchParams.set("name", String(fileObj.name));
+      return u.toString();
+    }
 
     function normalizeFullSiteLink(raw) {
       const s = String(raw || "").trim();
@@ -306,7 +353,7 @@
 
     async function copyText(text, btn, doneLabel = "Copied ✓") {
       if (!text) {
-        setMsg("bktMsg", "এই বাকেটের Key KV-তে সেভ নেই—একবার Rotate Key চাপলে KV ও Telegram-এ সেভ হয়ে যাবে।", true);
+        setMsg("bktMsg", "কপি করার মতো কোনো ভ্যালু পাওয়া যায়নি।", true);
         return;
       }
       try {
@@ -321,7 +368,6 @@
         document.execCommand("copy");
         document.body.removeChild(ta);
       }
-      setMsg("bktMsg", "কপি হয়েছে ✓", false);
       if (btn) {
         const prev = btn.textContent;
         btn.textContent = doneLabel;
@@ -348,6 +394,55 @@
       if (!b) return "0 KB";
       return b >= 1048576 ? (b / 1048576).toFixed(2) + " MB" : Math.max(1, Math.round(b / 1024)) + " KB";
     }
+
+    function checkQueryMediaViewer() {
+      const params = new URLSearchParams(window.location.search);
+      const type = (params.get("type") || "").toLowerCase();
+      const id = params.get("id") || "";
+      const src = params.get("src") || "";
+      const name = params.get("name") || id || "media";
+
+      if (!type && !id && !src) return false;
+
+      $("mediaViewerCard").classList.remove("hidden");
+      const label = type === "pic" ? "Picture (pic)" : type === "vdo" ? "Video (vdo)" : "File (file)";
+      $("viewerTitle").textContent = `${label} — ${name}`;
+      $("viewerMeta").textContent = id ? `ID: ${id}` : "";
+      $("viewerShareLink").textContent = window.location.href;
+      $("btnCopyViewerLink").onclick = function () {
+        copyText(window.location.href, this);
+      };
+
+      const targetUrl = src || (id ? `${apiBase()}/v1/file/${encodeURIComponent(id)}` : "");
+      if (!targetUrl) {
+        $("viewerContent").innerHTML = `<p class="err">ফাইল বা মিডিয়া URL পাওয়া যায়নি।</p>`;
+        return true;
+      }
+
+      if (type === "pic") {
+        $("viewerContent").innerHTML = `<img class="viewer-media" src="${escapeAttr(targetUrl)}" alt="${escapeAttr(name)}" />`;
+      } else if (type === "vdo") {
+        $("viewerContent").innerHTML = `<video class="viewer-media" src="${escapeAttr(targetUrl)}" controls autoplay playsinline></video>`;
+      } else {
+        $("viewerContent").innerHTML = `
+          <div class="box">
+            <strong>📄 ${escapeAttr(name)}</strong>
+            <div class="row" style="margin:6px 0 0">
+              <a href="${escapeAttr(targetUrl)}" target="_blank" rel="noopener" style="text-decoration:none">
+                <button type="button">Open / Download File</button>
+              </a>
+            </div>
+          </div>
+        `;
+      }
+      return true;
+    }
+
+    $("btnCloseViewer").onclick = () => {
+      const cleanUrl = window.location.origin + window.location.pathname;
+      window.history.replaceState({}, "", cleanUrl);
+      $("mediaViewerCard").classList.add("hidden");
+    };
 
     async function callApi(path, opts = {}) {
       const base = apiBase();
@@ -703,27 +798,31 @@
 
       list.forEach((f) => {
         const mime = f.mime || "";
-        const isImg = mime.startsWith("image/");
-        const isVid = mime.startsWith("video/");
-        const mediaHtml = isImg
-          ? `<img class="thumb" src="${f.url}" loading="lazy" alt="">`
-          : isVid
-          ? `<video class="thumb" src="${f.url}" muted preload="metadata"></video>`
+        const kind = resolveMediaType(mime, f.name || "");
+        const dashLink = buildDashboardItemLink(f);
+        const mediaHtml = kind === "pic"
+          ? `<img class="thumb" src="${escapeAttr(f.url)}" loading="lazy" alt="">`
+          : kind === "vdo"
+          ? `<video class="thumb" src="${escapeAttr(f.url)}" muted preload="metadata"></video>`
           : `<div class="thumb" style="display:grid;place-items:center;font-size:28px">📄</div>`;
 
         const div = document.createElement("div");
         div.className = "box";
         div.innerHTML = `
           ${mediaHtml}
-          <strong style="word-break:break-all">${f.name}</strong>
-          <div><span class="badge site">🌐 Site: ${f.sourceSite || "unknown"}</span></div>
+          <strong style="word-break:break-all">${escapeAttr(f.name)}</strong>
+          <div>
+            <span class="badge">${kind}</span>
+            <span class="badge site">🌐 Site: ${escapeAttr(f.sourceSite || "unknown")}</span>
+          </div>
+          <code style="font-size:11.5px;word-break:break-all">${escapeAttr(dashLink)}</code>
           <div style="font-size:12px;color:var(--muted)">
             ${fmtBytes(f.size)} · ${f.uploadedAt ? new Date(f.uploadedAt).toLocaleString() : ""}
           </div>
           <div class="row" style="margin:0">
-            <button class="sm" data-copy="${f.url}">Copy Link</button>
-            <a href="${f.url}" target="_blank" style="text-decoration:none"><button class="sec sm" type="button">Open</button></a>
-            <button class="dg sm" data-del="${f.fileKey}">Delete</button>
+            <button class="sm" type="button" data-copy="${escapeAttr(dashLink)}">Copy Link</button>
+            <a href="${escapeAttr(dashLink)}" target="_blank" rel="noopener" style="text-decoration:none"><button class="sec sm" type="button">Open</button></a>
+            <button class="dg sm" type="button" data-del="${escapeAttr(f.fileKey)}">Delete</button>
           </div>
         `;
         grid.appendChild(div);
@@ -764,7 +863,10 @@
 
   const data = await res.json();
   if (!res.ok) throw new Error(data.error);
-  return data.url;
+
+  const kind = file.type.startsWith("image/") ? "pic" : file.type.startsWith("video/") ? "vdo" : "file";
+  const id = encodeURIComponent(data.fileKey || data.id || file.name);
+  return "${DASHBOARD_BASE}?type=" + kind + "&id=" + id;
 }`;
     }
 
@@ -784,8 +886,16 @@
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || "Upload failed");
+
+        const dashLink = buildDashboardItemLink({
+          fileKey: data.fileKey || data.id,
+          mime: file.type,
+          name: file.name,
+          url: data.url
+        });
+
         $("testResult").classList.remove("hidden");
-        $("testUrlOut").textContent = data.url;
+        $("testUrlOut").textContent = `${dashLink}\n(Direct: ${data.url || ""})`;
         setMsg("testMsg", "Upload successful ✓");
         loadBuckets();
       } catch (e) {
@@ -793,6 +903,7 @@
       }
     };
 
+    checkQueryMediaViewer();
     if (token && apiBase()) enterConsole();
   </script>
 </body>
