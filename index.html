@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PotatoCloud — Developer Storage Dashboard</title>
+  <title>AloozStorage — Developer Storage Dashboard</title>
   <style>
     :root {
       --bg: #070a12;
@@ -90,7 +90,7 @@
 </head>
 <body>
   <nav class="nav">
-    <div class="brand">🥔 PotatoCloud <span class="badge">Storage SaaS</span></div>
+    <div class="brand">📦 AloozStorage <span class="badge">Cloud KV</span></div>
     <div class="nav-btns hidden" id="navMenu">
       <button class="sec sm" data-tab="buckets">Buckets & API</button>
       <button class="sec sm" data-tab="files">Uploads & Sites</button>
@@ -104,7 +104,7 @@
     <div class="card" id="workerBar">
       <div class="row" style="margin-bottom:0;align-items:center">
         <strong style="font-size:13.5px">Worker API URL:</strong>
-        <input id="workerInput" placeholder="https://your-worker.workers.dev" />
+        <input id="workerInput" placeholder="https://aloozstorage.alozfam.workers.dev" />
       </div>
     </div>
 
@@ -143,7 +143,7 @@
       </div>
 
       <div id="createdKeyAlert" class="box hidden" style="border-color:var(--ok);margin-top:10px">
-        <strong class="ok">API Key তৈরি হয়েছে! এটি নিরাপদ জায়গায় সেভ করুন:</strong>
+        <strong class="ok">API Key তৈরি হয়েছে (Cloudflare KV ও Telegram-এ সেভ হয়েছে):</strong>
         <div class="key-line">
           <code id="freshApiKey"></code>
           <button class="sm" id="btnCopyFreshKey" type="button">Copy</button>
@@ -174,7 +174,7 @@
       <h2>Live Upload Tester</h2>
       <p>আপনার API Key দিয়ে এখানেই ফাইল আপলোড করে সরাসরি লিংক টেস্ট করুন।</p>
       <div class="row">
-        <input id="testApiKey" placeholder="Paste sk_live_... API Key" />
+        <input id="testApiKey" placeholder="Paste bucket API Key here" />
         <input id="testFile" type="file" />
         <button id="btnTestUpload">Upload Now</button>
       </div>
@@ -208,27 +208,16 @@
   </main>
 
   <script>
-    const DEFAULT_WORKER = "";
+    const DEFAULT_WORKER = "https://aloozstorage.alozfam.workers.dev";
     const $ = (id) => document.getElementById(id);
     let token = localStorage.getItem("pc_tok") || "";
     let authMode = "login";
     let bucketsCache = [];
     let filesCache = [];
 
-    function getSavedKeys() {
-      try { return JSON.parse(localStorage.getItem("pc_keys") || "{}"); }
-      catch { return {}; }
-    }
-    function saveBucketKey(bucketId, apiKey) {
-      if (!bucketId || !apiKey) return;
-      const map = getSavedKeys();
-      map[bucketId] = apiKey;
-      localStorage.setItem("pc_keys", JSON.stringify(map));
-    }
-
     async function copyText(text, btn, doneLabel = "Copied ✓") {
-      if (!text || text.includes("•")) {
-        setMsg("bktMsg", "পুরো Key এই ব্রাউজারে সেভ নেই—Rotate Key চাপলে নতুন Key পাবেন।", true);
+      if (!text) {
+        setMsg("bktMsg", "এই বাকেটের Key KV-তে সেভ নেই—একবার Rotate Key চাপলে KV ও Telegram-এ সেভ হয়ে যাবে।", true);
         return;
       }
       try {
@@ -243,6 +232,7 @@
         document.execCommand("copy");
         document.body.removeChild(ta);
       }
+      setMsg("bktMsg", "API Key কপি হয়েছে ✓", false);
       if (btn) {
         const prev = btn.textContent;
         btn.textContent = doneLabel;
@@ -254,7 +244,7 @@
     $("workerInput").onchange = () => localStorage.setItem("pc_url", apiBase());
 
     function apiBase() {
-      const u = $("workerInput").value.trim().replace(/\/+$/, "");
+      const u = ($("workerInput").value || DEFAULT_WORKER).trim().replace(/\/+$/, "");
       localStorage.setItem("pc_url", u);
       return u;
     }
@@ -390,7 +380,6 @@
     async function loadBuckets() {
       const data = await callApi("/me/buckets");
       bucketsCache = data.buckets || [];
-      const savedKeys = getSavedKeys();
 
       const totalFiles = bucketsCache.reduce((s, b) => s + (b.fileCount || 0), 0);
       const totalBytes = bucketsCache.reduce((s, b) => s + (b.usedBytes || 0), 0);
@@ -415,19 +404,19 @@
       }
 
       bucketsCache.forEach((b) => {
-        const fullKey = savedKeys[b.bucketId] || "";
+        const fullKey = b.apiKey || "";
         const displayKey = fullKey || b.keyPreview || "";
         const div = document.createElement("div");
         div.className = "box";
         div.innerHTML = `
           <div style="display:flex;justify-content:space-between;align-items:center">
-            <strong>?? ${b.bucketId}</strong>
-            <span class="badge">${b.mode.toUpperCase()}</span>
+            <strong>📦 ${b.bucketId}</strong>
+            <span class="badge">${(b.mode || "shared").toUpperCase()}</span>
           </div>
           <div style="font-size:12.5px;color:var(--muted)">API Key:</div>
           <div class="key-line">
             <code>${displayKey}</code>
-            <button class="sm" type="button" data-copy-key="${b.bucketId}">Copy</button>
+            <button class="sm" type="button" data-copy-val="${fullKey}">Copy</button>
           </div>
           <div style="font-size:12.5px;color:var(--muted)">
             Storage: ${fmtBytes(b.usedBytes)} / ${fmtBytes(b.maxBytes)} · ${b.fileCount} files
@@ -442,12 +431,8 @@
         grid.appendChild(div);
       });
 
-      grid.querySelectorAll("[data-copy-key]").forEach((btn) => {
-        btn.onclick = () => {
-          const id = btn.dataset.copyKey;
-          const key = getSavedKeys()[id] || "";
-          copyText(key, btn);
-        };
+      grid.querySelectorAll("[data-copy-val]").forEach((btn) => {
+        btn.onclick = () => copyText(btn.dataset.copyVal || "", btn);
       });
 
       grid.querySelectorAll("[data-save-dom]").forEach((btn) => {
@@ -479,11 +464,11 @@
               body: JSON.stringify({ rotateKey: true })
             });
             if (res.apiKey) {
-              saveBucketKey(id, res.apiKey);
               $("createdKeyAlert").classList.remove("hidden");
               $("freshApiKey").textContent = res.apiKey;
               $("testApiKey").value = res.apiKey;
             }
+            setMsg("bktMsg", `নতুন API Key KV ও Telegram-এ সেভ হয়েছে ✓`);
             loadBuckets();
           } catch (e) {
             setMsg("bktMsg", e.message, true);
@@ -506,12 +491,11 @@
             boundDomains: $("bktDomains").value.trim()
           })
         });
-        saveBucketKey(res.bucketId || bktIdInput, res.apiKey);
         $("createdKeyAlert").classList.remove("hidden");
         $("freshApiKey").textContent = res.apiKey;
         $("testApiKey").value = res.apiKey;
         $("bktName").value = "";
-        setMsg("bktMsg", "Bucket created ✓");
+        setMsg("bktMsg", "Bucket তৈরি ও Key KV-তে সেভ হয়েছে ✓");
         await loadBuckets();
       } catch (e) {
         setMsg("bktMsg", e.message, true);
@@ -539,7 +523,7 @@
       const q = $("siteFilter").value.trim().toLowerCase();
       const grid = $("filesGrid");
       const list = filesCache.filter(
-        (f) => f.name.toLowerCase().includes(q) || f.sourceSite.toLowerCase().includes(q)
+        (f) => (f.name || "").toLowerCase().includes(q) || (f.sourceSite || "").toLowerCase().includes(q)
       );
       grid.innerHTML = "";
       if (!list.length) {
@@ -548,8 +532,9 @@
       }
 
       list.forEach((f) => {
-        const isImg = f.mime.startsWith("image/");
-        const isVid = f.mime.startsWith("video/");
+        const mime = f.mime || "";
+        const isImg = mime.startsWith("image/");
+        const isVid = mime.startsWith("video/");
         const mediaHtml = isImg
           ? `<img class="thumb" src="${f.url}" loading="lazy" alt="">`
           : isVid
@@ -561,7 +546,7 @@
         div.innerHTML = `
           ${mediaHtml}
           <strong style="word-break:break-all">${f.name}</strong>
-          <div><span class="badge site">🌐 Site: ${f.sourceSite}</span></div>
+          <div><span class="badge site">🌐 Site: ${f.sourceSite || "unknown"}</span></div>
           <div style="font-size:12px;color:var(--muted)">
             ${fmtBytes(f.size)} · ${f.uploadedAt ? new Date(f.uploadedAt).toLocaleString() : ""}
           </div>
@@ -582,7 +567,7 @@
         b.onclick = async () => {
           const bucketId = $("fileBucketSelect").value;
           if (!confirm("ফাইলটি ডিলিট করলে লিংক বন্ধ হয়ে যাবে। নিশ্চিত?")) return;
-          await callApi(`/me/buckets/${bucketId}/files/${b.dataset.del}`, { method: "DELETE" });
+          await callApi(`/me/buckets/${bucketId}/files/${encodeURIComponent(b.dataset.del)}`, { method: "DELETE" });
           loadBucketFiles();
           loadBuckets();
         };
@@ -594,7 +579,7 @@
     $("siteFilter").oninput = renderFiles;
 
     function updateSdkSnippet() {
-      const base = apiBase() || "https://your-worker.workers.dev";
+      const base = apiBase();
       $("sdkSnippet").textContent = `async function uploadMedia(file) {
   const formData = new FormData();
   formData.append("file", file);
@@ -602,7 +587,7 @@
   const res = await fetch("${base}/v1/upload", {
     method: "POST",
     headers: {
-      "X-API-Key": "sk_live_YOUR_BUCKET_API_KEY"
+      "X-API-Key": "YOUR_BUCKET_API_KEY"
     },
     body: formData
   });
@@ -641,4 +626,4 @@
     if (token && apiBase()) enterConsole();
   </script>
 </body>
-  </html>
+</html>
