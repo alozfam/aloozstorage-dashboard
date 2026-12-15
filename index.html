@@ -370,6 +370,12 @@
           <button class="sec sm" type="button" id="btnRefreshOwnerPanel">↻ Refresh</button>
         </div>
 
+        <div class="box" style="margin-top:10px">
+          <div style="font-size:12.5px;color:var(--muted)" id="envOwnerInfo">
+            Env/Secret Owner & Admins: Checking...
+          </div>
+        </div>
+
         <div class="box" style="margin-top:12px">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
             <strong>🔐 Gate Pass Controller</strong>
@@ -858,6 +864,7 @@
       if (currentUserRole !== "owner" && currentUserRole !== "admin") return;
       try {
         const data = await callApi("/me/owner-panel/overview");
+        $("envOwnerInfo").textContent = `SITE_OWNER: ${data.envOwner || "(not set)"} · SITE_ADMINS: ${data.envAdmins || "(not set)"}`;
         renderGateSummary(data.gate || {});
         const users = data.users || [];
         const grid = $("ownerUsersGrid");
