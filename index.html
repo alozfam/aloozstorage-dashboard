@@ -106,6 +106,7 @@
     .badge.site { background: rgba(34, 197, 94, 0.16); color: var(--ok); }
     .badge.paused { background: rgba(239, 68, 68, 0.18); color: #fca5a5; }
     .badge.active { background: rgba(34, 197, 94, 0.16); color: var(--ok); }
+    .badge.role { background: rgba(168, 85, 247, 0.2); color: #e9d5ff; }
     code, pre {
       background: #060911; border: 1px solid var(--border); border-radius: 10px;
       padding: 10px; font-family: ui-monospace, monospace; font-size: 12.5px;
@@ -195,12 +196,17 @@
 
   <div id="protectedApp" class="hidden">
     <nav class="nav">
-      <div class="brand">📦 AloozStorage <span class="badge">Cloud KV</span></div>
+      <div class="brand">
+        📦 AloozStorage
+        <span class="badge">Cloud KV</span>
+        <span class="badge role hidden" id="navRoleBadge">MEMBER</span>
+      </div>
       <div class="nav-btns hidden" id="navMenu">
         <button class="sec sm" data-tab="buckets">Buckets & API</button>
         <button class="sec sm" data-tab="files">Uploads & Sites</button>
         <button class="sec sm" data-tab="logs">Usage & Logs</button>
         <button class="sec sm" data-tab="sdk">SDK & Test</button>
+        <button class="sec sm hidden" id="navOwnerPanelBtn" data-tab="ownerpanel">Owner Panel</button>
         <button class="sec sm" data-tab="profile">Profile</button>
       </div>
     </nav>
@@ -238,6 +244,11 @@
         <div class="row">
           <input id="authUser" placeholder="Username (a-z, 0-9, _)" />
           <input id="authDisplay" placeholder="Display Name" class="hidden" />
+          <select id="authRoleSelect" class="hidden" style="flex:0 1 170px">
+            <option value="member">Role: Member</option>
+            <option value="admin">Role: Admin</option>
+            <option value="owner">Role: Owner</option>
+          </select>
           <input id="authPass" type="password" placeholder="Password (min 8 chars)" />
         </div>
         <button id="btnAuthSubmit">Log in</button>
@@ -350,6 +361,44 @@
         <pre id="sdkSnippet"></pre>
       </section>
 
+      <section class="card hidden" id="view-ownerpanel">
+        <div class="row" style="justify-content:space-between;align-items:center">
+          <div>
+            <h2>Owner Panel — Gate Pass & Roles</h2>
+            <p style="margin:0">Gate Pass অন/অফ, সময়সীমা (Hours / Days / Weeks / Unlimited) এবং Admin, Owner, Member রোল কন্ট্রোল করুন।</p>
+          </div>
+          <button class="sec sm" type="button" id="btnRefreshOwnerPanel">↻ Refresh</button>
+        </div>
+
+        <div class="box" style="margin-top:12px">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+            <strong>🔐 Gate Pass Controller</strong>
+            <span class="badge" id="gateStatusBadge">OFF</span>
+          </div>
+          <p id="gateExpiryInfo" style="margin:0;font-size:13px">Status: Gate Pass is OFF (manual ON required).</p>
+          <div class="row" style="margin-bottom:0;align-items:center">
+            <select id="gateStateSelect" style="flex:0 1 160px">
+              <option value="off">Gate Pass: OFF</option>
+              <option value="on">Gate Pass: ON</option>
+            </select>
+            <input id="gateDurationVal" type="number" min="1" value="24" placeholder="Duration number" style="flex:0 1 130px" />
+            <select id="gateDurationUnit" style="flex:0 1 165px">
+              <option value="hours">Hours (ঘণ্টা)</option>
+              <option value="days">Days (দিন)</option>
+              <option value="weeks">Weeks (সপ্তাহ)</option>
+              <option value="unlimited">Unlimited</option>
+            </select>
+            <input id="gateCustomPass" type="password" placeholder="Optional new Gate Password" />
+            <button class="sm" type="button" id="btnSaveGateConfig">Save Gate Pass</button>
+          </div>
+          <div class="msg" id="gateMsg"></div>
+        </div>
+
+        <h3 style="margin-top:20px">Users & Roles (Admin / Owner / Member)</h3>
+        <div class="grid" id="ownerUsersGrid"></div>
+        <div class="msg" id="roleMsg"></div>
+      </section>
+
       <section class="card hidden" id="view-profile">
         <h2>Developer Profile</h2>
         <div class="stats">
@@ -409,6 +458,7 @@
     const $ = (id) => document.getElementById(id);
 
     let token = localStorage.getItem("pc_tok") || "";
+    let currentUserRole = localStorage.getItem("pc_role") || "member";
     let authMode = "login";
     let bucketsCache = [];
     let filesCache = [];
@@ -441,6 +491,20 @@
     $("themeSelect").onchange = (e) => applyTheme(e.target.value);
     $("gateThemeSelect").onchange = (e) => applyTheme(e.target.value);
     applyTheme(localStorage.getItem(THEME_KEY) || "midnight");
+
+    function applyRoleUI(role) {
+      currentUserRole = ["admin", "owner", "member"].includes(role) ? role : "member";
+      localStorage.setItem("pc_role", currentUserRole);
+      const badge = $("navRoleBadge");
+      badge.textContent = currentUserRole.toUpperCase();
+      badge.classList.remove("hidden");
+
+      const canAccessOwnerPanel = currentUserRole === "owner" || currentUserRole === "admin";
+      $("navOwnerPanelBtn").classList.toggle("hidden", !canAccessOwnerPanel);
+      if (!canAccessOwnerPanel && !$("view-ownerpanel").classList.contains("hidden")) {
+        switchTab("buckets");
+      }
+    }
 
     function normalizeFullLink(raw) {
       const s = String(raw || "").trim();
@@ -590,6 +654,23 @@
       $("siteGateView").classList.remove("hidden");
     }
 
+    async function checkGateAndInit() {
+      try {
+        const res = await fetch(apiBase() + "/auth/gate-status");
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.enabled === false) {
+          showUnlockedDashboard();
+          return;
+        }
+      } catch {}
+
+      if (sessionStorage.getItem(SITE_UNLOCK_KEY) === "1") {
+        showUnlockedDashboard();
+      } else {
+        showLockedGate();
+      }
+    }
+
     $("btnUnlockSite").onclick = async () => {
       const pass = $("siteGatePass").value;
       if (!pass) {
@@ -646,6 +727,7 @@
       $("tabLogin").className = "sm";
       $("tabReg").className = "sec sm";
       $("authDisplay").classList.add("hidden");
+      $("authRoleSelect").classList.add("hidden");
       $("authHeading").textContent = "Log in to your Developer Console";
       $("btnAuthSubmit").textContent = "Log in";
     };
@@ -655,6 +737,7 @@
       $("tabReg").className = "sm";
       $("tabLogin").className = "sec sm";
       $("authDisplay").classList.remove("hidden");
+      $("authRoleSelect").classList.remove("hidden");
       $("authHeading").textContent = "Create Developer Account";
       $("btnAuthSubmit").textContent = "Create Account";
     };
@@ -668,11 +751,13 @@
           body: JSON.stringify({
             username: $("authUser").value.trim(),
             displayName: $("authDisplay").value.trim(),
+            role: $("authRoleSelect").value,
             password: $("authPass").value
           })
         });
         token = data.token;
         localStorage.setItem("pc_tok", token);
+        if (data.role) applyRoleUI(data.role);
         enterConsole();
       } catch (e) {
         setMsg("authMsg", e.message, true);
@@ -684,9 +769,10 @@
       localStorage.removeItem("pc_tok");
       $("logoutConfirmBox").classList.add("hidden");
       $("navMenu").classList.add("hidden");
+      $("navRoleBadge").classList.add("hidden");
       $("authView").classList.remove("hidden");
-      ["buckets", "files", "logs", "sdk", "profile"].forEach((t) => $("view-" + t).classList.add("hidden"));
-      showLockedGate();
+      ["buckets", "files", "logs", "sdk", "ownerpanel", "profile"].forEach((t) => $("view-" + t).classList.add("hidden"));
+      checkGateAndInit();
     }
 
     $("btnLogout").onclick = () => $("logoutConfirmBox").classList.remove("hidden");
@@ -698,13 +784,14 @@
     });
 
     function switchTab(tab) {
-      ["buckets", "files", "logs", "sdk", "profile"].forEach((t) => {
+      ["buckets", "files", "logs", "sdk", "ownerpanel", "profile"].forEach((t) => {
         $("view-" + t).classList.toggle("hidden", t !== tab);
       });
       if (tab !== "profile") $("logoutConfirmBox").classList.add("hidden");
       if (tab === "files") loadBucketFiles();
       if (tab === "logs") loadBucketLogs();
       if (tab === "sdk") updateSdkSnippet();
+      if (tab === "ownerpanel") loadOwnerPanel();
     }
 
     $("bktMode").onchange = () => {
@@ -714,6 +801,7 @@
     async function enterConsole() {
       $("authView").classList.add("hidden");
       $("navMenu").classList.remove("hidden");
+      applyRoleUI(currentUserRole);
       switchTab("buckets");
       await Promise.all([loadBuckets(), loadProfile()]);
     }
@@ -725,6 +813,7 @@
         $("profDisplay").value = p.displayName || "";
         $("profBio").value = p.bio || "";
         $("stBuckets").textContent = bucketsCache.length;
+        if (p.role) applyRoleUI(p.role);
       } catch (e) {}
     }
 
@@ -745,6 +834,103 @@
         setMsg("profMsg", e.message, true);
       }
     };
+
+    // Owner Panel Logic
+    function renderGateSummary(gate) {
+      const isOn = Boolean(gate?.enabled);
+      const badge = $("gateStatusBadge");
+      badge.textContent = isOn ? "ON" : "OFF";
+      badge.className = "badge " + (isOn ? "active" : "paused");
+      $("gateStateSelect").value = isOn ? "on" : "off";
+      if (gate?.durationUnit) $("gateDurationUnit").value = gate.durationUnit;
+      if (gate?.durationValue) $("gateDurationVal").value = gate.durationValue;
+
+      if (!isOn) {
+        $("gateExpiryInfo").textContent = "Status: OFF (stays OFF until manually turned ON from Owner Panel).";
+      } else if (gate.expiresAt) {
+        $("gateExpiryInfo").textContent = `Status: ON · Auto-off at ${new Date(gate.expiresAt).toLocaleString()}`;
+      } else {
+        $("gateExpiryInfo").textContent = "Status: ON · Unlimited duration (until turned OFF).";
+      }
+    }
+
+    async function loadOwnerPanel() {
+      if (currentUserRole !== "owner" && currentUserRole !== "admin") return;
+      try {
+        const data = await callApi("/me/owner-panel/overview");
+        renderGateSummary(data.gate || {});
+        const users = data.users || [];
+        const grid = $("ownerUsersGrid");
+        grid.innerHTML = "";
+        users.forEach((u) => {
+          const div = document.createElement("div");
+          div.className = "box";
+          div.innerHTML = `
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+              <strong>👤 ${u.username}</strong>
+              <span class="badge role">${String(u.role || "member").toUpperCase()}</span>
+            </div>
+            <div style="font-size:12.5px;color:var(--muted)">Name: ${u.displayName || u.username}</div>
+            <div class="row" style="margin:0;align-items:center">
+              <select data-role-user="${u.username}" style="flex:1">
+                <option value="member" ${u.role === "member" ? "selected" : ""}>Member</option>
+                <option value="admin" ${u.role === "admin" ? "selected" : ""}>Admin</option>
+                <option value="owner" ${u.role === "owner" ? "selected" : ""}>Owner</option>
+              </select>
+              <button class="sm" type="button" data-save-role="${u.username}">Set Role</button>
+            </div>
+          `;
+          grid.appendChild(div);
+        });
+
+        grid.querySelectorAll("[data-save-role]").forEach((btn) => {
+          btn.onclick = async () => {
+            const targetUsername = btn.dataset.saveRole;
+            const sel = grid.querySelector(`[data-role-user="${targetUsername}"]`);
+            const chosenRole = sel ? sel.value : "member";
+            try {
+              await callApi("/me/owner-panel/role", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ username: targetUsername, role: chosenRole })
+              });
+              setMsg("roleMsg", `${targetUsername} role set to ${chosenRole.toUpperCase()} ✓`);
+              loadOwnerPanel();
+            } catch (e) {
+              setMsg("roleMsg", e.message, true);
+            }
+          };
+        });
+      } catch (e) {
+        setMsg("gateMsg", e.message, true);
+      }
+    }
+
+    $("btnSaveGateConfig").onclick = async () => {
+      const enabled = $("gateStateSelect").value === "on";
+      const durationUnit = $("gateDurationUnit").value;
+      const durationValue = Math.max(1, Number($("gateDurationVal").value || 1));
+      const customPassword = $("gateCustomPass").value;
+      try {
+        const res = await callApi("/me/owner-panel/gate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            enabled,
+            durationUnit,
+            durationValue,
+            customPassword
+          })
+        });
+        $("gateCustomPass").value = "";
+        renderGateSummary(res.gate || {});
+        setMsg("gateMsg", enabled ? "Gate Pass turned ON ✓" : "Gate Pass turned OFF ✓");
+      } catch (e) {
+        setMsg("gateMsg", e.message, true);
+      }
+    };
+
+    $("btnRefreshOwnerPanel").onclick = loadOwnerPanel;
 
     async function loadBuckets() {
       const data = await callApi("/me/buckets");
@@ -1255,11 +1441,7 @@
       }
     };
 
-    if (sessionStorage.getItem(SITE_UNLOCK_KEY) === "1") {
-      showUnlockedDashboard();
-    } else {
-      showLockedGate();
-    }
+    checkGateAndInit();
   </script>
 </body>
 </html>
