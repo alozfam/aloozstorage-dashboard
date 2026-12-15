@@ -170,13 +170,10 @@
       background: var(--card2); border: 1px solid var(--border);
       border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 4px;
     }
-    .theme-bar {
-      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
-    }
+    .theme-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   </style>
 </head>
 <body data-theme="midnight">
-  <!-- Site Gate Lock Screen -->
   <div class="lock-wrap" id="siteGateView">
     <div class="lock-card">
       <div class="lock-icon">🔒</div>
@@ -196,7 +193,6 @@
     </div>
   </div>
 
-  <!-- Protected Dashboard App -->
   <div id="protectedApp" class="hidden">
     <nav class="nav">
       <div class="brand">📦 AloozStorage <span class="badge">Cloud KV</span></div>
@@ -214,7 +210,6 @@
         <div class="row" style="justify-content:space-between;align-items:center">
           <div>
             <h2 id="viewerTitle">Media Preview</h2>
-            <p id="viewerMeta" style="margin:0"></p>
           </div>
           <button class="sec sm" type="button" id="btnCloseViewer">Back</button>
         </div>
@@ -346,7 +341,7 @@
           <button id="btnTestUpload">Upload Now</button>
         </div>
         <div id="testResult" class="hidden">
-          <p class="ok">Uploaded! Direct Public URL:</p>
+          <p class="ok">Uploaded! Short Link:</p>
           <code id="testUrlOut"></code>
         </div>
         <div class="msg" id="testMsg"></div>
@@ -385,7 +380,6 @@
     </main>
   </div>
 
-  <!-- QR Code / Share Card Modal -->
   <div class="modal-backdrop hidden" id="shareModal">
     <div class="modal-card">
       <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:6px">
@@ -487,34 +481,34 @@
 
     function makeDashboardLink(file = {}) {
       const kind = getKind(file.mime || "", file.name || "");
-      const id = file.fileKey || file.id || file.name || "";
+      const id = String(file.fileKey || file.id || "").trim();
       const u = new URL(DASHBOARD_BASE);
       u.searchParams.set("type", kind);
-      if (id) u.searchParams.set("id", String(id));
-      if (file.url) u.searchParams.set("src", String(file.url));
-      if (file.name) u.searchParams.set("name", String(file.name));
+      if (id) u.searchParams.set("id", id);
       return u.toString();
     }
 
     function initQueryViewer() {
       const params = new URLSearchParams(window.location.search);
       const type = (params.get("type") || "").toLowerCase();
-      const id = params.get("id") || "";
-      const src = params.get("src") || "";
-      const name = params.get("name") || id || "media";
-      if (!type && !id && !src) return;
+      const id = (params.get("id") || "").trim();
+      if (!type && !id) return;
 
-      const resolvedUrl = src || (id ? `${apiBase()}/v1/file/${encodeURIComponent(id)}` : "");
+      const resolvedUrl = id ? `${apiBase()}/v1/file/${encodeURIComponent(id)}` : "";
       $("mediaViewerCard").classList.remove("hidden");
-      $("viewerTitle").textContent = `${type || "file"}: ${name}`;
-      $("viewerMeta").textContent = window.location.href;
+      $("viewerTitle").textContent = type === "vdo" ? "Video Preview" : type === "file" ? "File Preview" : "Photo Preview";
 
-      if (type === "pic") {
-        $("viewerBody").innerHTML = `<img class="thumb" style="height:auto;max-height:420px;object-fit:contain" src="${resolvedUrl}" alt="" />`;
-      } else if (type === "vdo") {
-        $("viewerBody").innerHTML = `<video class="thumb" style="height:auto;max-height:420px" src="${resolvedUrl}" controls autoplay playsinline></video>`;
-      } else {
+      if (!resolvedUrl) {
+        $("viewerBody").innerHTML = `<p class="err">Invalid media ID</p>`;
+        return;
+      }
+
+      if (type === "vdo") {
+        $("viewerBody").innerHTML = `<video class="thumb" style="height:auto;max-height:460px" src="${resolvedUrl}" controls autoplay playsinline></video>`;
+      } else if (type === "file") {
         $("viewerBody").innerHTML = `<a href="${resolvedUrl}" target="_blank" style="text-decoration:none"><button type="button">Open File</button></a>`;
+      } else {
+        $("viewerBody").innerHTML = `<img class="thumb" style="height:auto;max-height:460px;object-fit:contain" src="${resolvedUrl}" alt="" />`;
       }
     }
 
@@ -1010,12 +1004,13 @@
         const mime = f.mime || "";
         const isImg = mime.startsWith("image/");
         const isVid = mime.startsWith("video/");
-        const dashLink = makeDashboardLink(f);
+        const shortLink = makeDashboardLink(f);
+        const mediaSrc = `${apiBase()}/v1/file/${encodeURIComponent(f.fileKey)}`;
         const checked = selectedFileKeys.has(f.fileKey) ? "checked" : "";
         const mediaHtml = isImg
-          ? `<img class="thumb" src="${f.url}" loading="lazy" alt="">`
+          ? `<img class="thumb" src="${mediaSrc}" loading="lazy" alt="">`
           : isVid
-          ? `<video class="thumb" src="${f.url}" muted preload="metadata"></video>`
+          ? `<video class="thumb" src="${mediaSrc}" muted preload="metadata"></video>`
           : `<div class="thumb" style="display:grid;place-items:center;font-size:28px">📄</div>`;
 
         const div = document.createElement("div");
@@ -1034,7 +1029,7 @@
             ${fmtBytes(f.size)} · ${f.uploadedAt ? new Date(f.uploadedAt).toLocaleString() : ""}
           </div>
           <div class="row" style="margin:0">
-            <button class="sm" data-copy="${dashLink}">Copy Link</button>
+            <button class="sm" data-copy="${shortLink}">Copy Link</button>
             <button class="sec sm" type="button" data-share-key="${f.fileKey}">QR / Share</button>
             <button class="dg sm" data-del="${f.fileKey}">Delete</button>
           </div>
@@ -1111,14 +1106,14 @@
       const kind = getKind(file.mime || "", file.name || "");
       const htmlEmbed =
         kind === "pic"
-          ? `<img src="${link}" alt="${file.name}" />`
+          ? `<img src="${link}" alt="media" />`
           : kind === "vdo"
           ? `<video src="${link}" controls></video>`
-          : `<a href="${link}" target="_blank">${file.name}</a>`;
+          : `<a href="${link}" target="_blank">Open File</a>`;
 
       activeShareData = { link, htmlEmbed };
-      $("shareTitle").textContent = `Share: ${file.name}`;
-      $("shareSub").textContent = `Size: ${fmtBytes(file.size)} · Source: ${file.sourceSite || "unknown"}`;
+      $("shareTitle").textContent = "Share Media";
+      $("shareSub").textContent = `Size: ${fmtBytes(file.size)}`;
       $("shareLinkCode").textContent = link;
       $("shareQrImg").src = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(link)}`;
       setMsg("shareMsg", "");
@@ -1199,7 +1194,7 @@
   const data = await res.json();
   if (!res.ok) throw new Error(data.error);
   const kind = file.type.startsWith("image/") ? "pic" : file.type.startsWith("video/") ? "vdo" : "file";
-  const id = encodeURIComponent(data.fileKey || data.id || file.name);
+  const id = encodeURIComponent(data.fileKey || data.id || "");
   return "${DASHBOARD_BASE}?type=" + kind + "&id=" + id;
 }`;
     }
@@ -1220,14 +1215,12 @@
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || "Upload failed");
-        const dashLink = makeDashboardLink({
+        const shortLink = makeDashboardLink({
           fileKey: data.fileKey || data.id,
-          mime: file.type,
-          name: file.name,
-          url: data.url
+          mime: file.type
         });
         $("testResult").classList.remove("hidden");
-        $("testUrlOut").textContent = dashLink;
+        $("testUrlOut").textContent = shortLink;
         setMsg("testMsg", "Upload successful ✓");
         loadBuckets();
       } catch (e) {
