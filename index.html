@@ -415,6 +415,19 @@
     let selectedFileKeys = new Set();
     let activeShareData = null;
     const editingBuckets = new Set();
+    const realKeysByBucket = new Map();
+
+    function makePreview(key) {
+      const k = String(key || "").trim();
+      if (!k) return "";
+      if (k.includes("***")) return k;
+      const prefix = k.startsWith("sk_live_") ? "sk_live_" : k.slice(0, 8);
+      const rest = k.slice(prefix.length);
+      if (rest.length <= 12) return `${prefix}***${rest}***`;
+      const p1 = rest.slice(0, 9);
+      const p2 = rest.slice(9, 21);
+      return `${prefix}***${p1}*****${p2}***`;
+    }
 
     function applyTheme(theme) {
       const allowed = ["midnight", "neon-cyan", "neon-violet", "emerald-pulse"];
@@ -625,7 +638,7 @@
     }
 
     $("btnCopyFreshKey").onclick = function () {
-      copyText($("freshApiKey").textContent.trim(), this);
+      copyText($("freshApiKey").dataset.realKey || $("freshApiKey").textContent.trim(), this);
     };
 
     $("tabLogin").onclick = () => {
@@ -750,6 +763,10 @@
       $("logBucketSelect").innerHTML = "";
 
       bucketsCache.forEach((b) => {
+        if (b.apiKey && !b.apiKey.includes("***")) {
+          realKeysByBucket.set(b.bucketId, b.apiKey);
+        }
+
         const opt1 = document.createElement("option");
         opt1.value = b.bucketId;
         opt1.textContent = `${b.bucketId} (${b.fileCount || 0} files)`;
@@ -776,8 +793,8 @@
       }
 
       bucketsCache.forEach((b) => {
-        const fullKey = b.apiKey || "";
-        const displayKey = fullKey || b.keyPreview || "";
+        const realKey = realKeysByBucket.get(b.bucketId) || (b.apiKey && !b.apiKey.includes("***") ? b.apiKey : "");
+        const maskedKey = makePreview(realKey || b.apiKey || b.keyPreview || "");
         const routeKey = getRouteKey(b);
         const boundChoice = getBoundChoice(b);
         const isYes = boundChoice === "yes";
@@ -801,8 +818,8 @@
           </div>
           <div style="font-size:12.5px;color:var(--muted)">API Key:</div>
           <div class="key-line">
-            <code>${displayKey}</code>
-            <button class="sm" type="button" data-copy-val="${fullKey}">Copy</button>
+            <code>${maskedKey}</code>
+            <button class="sm" type="button" data-copy-bkt="${b.bucketId}">Copy</button>
           </div>
           <div style="font-size:12.5px;color:var(--muted)">
             Storage: ${fmtBytes(b.usedBytes)} / ${fmtBytes(b.maxBytes)} · ${b.fileCount} files · Bound: ${isYes ? "Yes" : "No"}
@@ -840,8 +857,12 @@
         };
       });
 
-      grid.querySelectorAll("[data-copy-val]").forEach((btn) => {
-        btn.onclick = () => copyText(btn.dataset.copyVal || "", btn);
+      grid.querySelectorAll("[data-copy-bkt]").forEach((btn) => {
+        btn.onclick = () => {
+          const bktId = btn.dataset.copyBkt;
+          const realVal = realKeysByBucket.get(bktId) || "";
+          copyText(realVal, btn);
+        };
       });
 
       grid.querySelectorAll("[data-toggle-pause]").forEach((btn) => {
@@ -902,8 +923,10 @@
               body: JSON.stringify({ rotateKey: true })
             });
             if (res.apiKey) {
+              realKeysByBucket.set(id, res.apiKey);
               $("createdKeyAlert").classList.remove("hidden");
-              $("freshApiKey").textContent = res.apiKey;
+              $("freshApiKey").textContent = makePreview(res.apiKey);
+              $("freshApiKey").dataset.realKey = res.apiKey;
               $("testApiKey").value = res.apiKey;
             }
             setMsg("bktMsg", `নতুন API Key KV ও Telegram-এ সেভ হয়েছে ✓`);
@@ -933,9 +956,13 @@
             boundDomains: domainsVal
           })
         });
-        $("createdKeyAlert").classList.remove("hidden");
-        $("freshApiKey").textContent = res.apiKey;
-        $("testApiKey").value = res.apiKey;
+        if (res.apiKey) {
+          realKeysByBucket.set(res.bucketId || bktIdInput, res.apiKey);
+          $("createdKeyAlert").classList.remove("hidden");
+          $("freshApiKey").textContent = makePreview(res.apiKey);
+          $("freshApiKey").dataset.realKey = res.apiKey;
+          $("testApiKey").value = res.apiKey;
+        }
         $("bktName").value = "";
         setMsg("bktMsg", "Bucket তৈরি ও Key KV-তে সেভ হয়েছে ✓");
         await loadBuckets();
