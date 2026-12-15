@@ -209,7 +209,7 @@
       <section class="card hidden" id="mediaViewerCard">
         <div class="row" style="justify-content:space-between;align-items:center">
           <div>
-            <h2 id="viewerTitle">Media Preview</h2>
+            <h2 id="viewerTitle">Photo Preview</h2>
           </div>
           <button class="sec sm" type="button" id="btnCloseViewer">Back</button>
         </div>
@@ -383,7 +383,7 @@
   <div class="modal-backdrop hidden" id="shareModal">
     <div class="modal-card">
       <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:6px">
-        <h3 id="shareTitle" style="margin:0">Share File</h3>
+        <h3 id="shareTitle" style="margin:0">Share Media</h3>
         <button class="sec sm" type="button" id="btnCloseShare">✕</button>
       </div>
       <p id="shareSub" style="margin-bottom:8px"></p>
@@ -504,11 +504,11 @@
       }
 
       if (type === "vdo") {
-        $("viewerBody").innerHTML = `<video class="thumb" style="height:auto;max-height:460px" src="${resolvedUrl}" controls autoplay playsinline></video>`;
+        $("viewerBody").innerHTML = `<video style="width:100%;max-height:80vh;border-radius:12px;background:#060911" src="${resolvedUrl}" controls autoplay playsinline></video>`;
       } else if (type === "file") {
         $("viewerBody").innerHTML = `<a href="${resolvedUrl}" target="_blank" style="text-decoration:none"><button type="button">Open File</button></a>`;
       } else {
-        $("viewerBody").innerHTML = `<img class="thumb" style="height:auto;max-height:460px;object-fit:contain" src="${resolvedUrl}" alt="" />`;
+        $("viewerBody").innerHTML = `<img style="width:100%;max-height:80vh;object-fit:contain;border-radius:12px;background:#060911" src="${resolvedUrl}" alt="" onerror="this.outerHTML='<p class=\\'err\\'>ছবি লোড করা যায়নি। নতুন ফাইল আপলোড করে চেক করুন।</p>'" />`;
       }
     }
 
@@ -1001,9 +1001,9 @@
       }
 
       list.forEach((f) => {
-        const mime = f.mime || "";
-        const isImg = mime.startsWith("image/");
-        const isVid = mime.startsWith("video/");
+        const kind = getKind(f.mime || "", f.name || "");
+        const isImg = kind === "pic";
+        const isVid = kind === "vdo";
         const shortLink = makeDashboardLink(f);
         const mediaSrc = `${apiBase()}/v1/file/${encodeURIComponent(f.fileKey)}`;
         const checked = selectedFileKeys.has(f.fileKey) ? "checked" : "";
