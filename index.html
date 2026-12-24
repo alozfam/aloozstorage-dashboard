@@ -65,6 +65,7 @@
       border-bottom: 1px solid var(--border); flex-wrap: wrap;
     }
     .brand { font-weight: 800; font-size: 19px; display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .nav-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-left: auto; }
     .nav-btns { display: flex; gap: 8px; flex-wrap: wrap; }
     .wrap { max-width: 1060px; margin: 0 auto; padding: 20px 16px 60px; display: grid; gap: 18px; width: 100%; }
     .card {
@@ -78,6 +79,12 @@
     input, select, textarea {
       background: var(--card2); color: var(--text); border: 1px solid var(--border);
       border-radius: 11px; padding: 10px 12px; font-size: 14px; flex: 1 1 180px; min-width: 0; max-width: 100%; outline: none;
+    }
+    .nav-theme {
+      flex: 0 1 auto;
+      padding: 7px 11px;
+      font-size: 12.5px;
+      border-radius: 10px;
     }
     input[type="file"] { width: 100%; max-width: 100%; font-size: 13px; }
     input:focus, select:focus, textarea:focus { border-color: var(--accent); }
@@ -248,14 +255,22 @@
         <span class="badge">Cloud KV</span>
         <span class="badge role hidden" id="navRoleBadge">MEMBER</span>
       </div>
-      <div class="nav-btns hidden" id="navMenu">
-        <button class="sec sm" data-tab="buckets">Buckets & API</button>
-        <button class="sec sm" data-tab="files">Uploads & Sites</button>
-        <button class="sec sm" data-tab="logs">Usage & Logs</button>
-        <button class="sec sm" data-tab="sdk">SDK & Test</button>
-        <button class="sec sm hidden" id="navOwnerPanelBtn" data-tab="ownerpanel">Owner Panel</button>
-        <button class="sec sm" data-tab="profile">Profile</button>
-        <button class="sec sm" data-tab="howto">How to Use</button>
+      <div class="nav-right">
+        <div class="nav-btns hidden" id="navMenu">
+          <button class="sec sm" data-tab="buckets">Buckets & API</button>
+          <button class="sec sm" data-tab="files">Uploads & Sites</button>
+          <button class="sec sm" data-tab="logs">Usage & Logs</button>
+          <button class="sec sm" data-tab="sdk">SDK & Test</button>
+          <button class="sec sm hidden" id="navOwnerPanelBtn" data-tab="ownerpanel">Owner Panel</button>
+          <button class="sec sm" data-tab="profile">Profile</button>
+          <button class="sec sm" data-tab="howto">How to Use</button>
+        </div>
+        <select id="themeSelect" class="nav-theme" aria-label="Theme selector">
+          <option value="midnight">🌌 Midnight Blue</option>
+          <option value="neon-cyan">💠 Cyber Cyan</option>
+          <option value="neon-violet">🔮 Neon Violet</option>
+          <option value="emerald-pulse">🌿 Emerald Pulse</option>
+        </select>
       </div>
     </nav>
 
@@ -269,19 +284,6 @@
         </div>
         <div id="viewerBody" style="margin-top:10px"></div>
       </section>
-
-      <div class="card" id="workerBar">
-        <div class="row" style="margin-bottom:0;align-items:center">
-          <strong style="font-size:13.5px">Worker API URL:</strong>
-          <input id="workerInput" placeholder="https://aloozstorage.alozfam.workers.dev" />
-          <select id="themeSelect" style="flex:0 1 190px">
-            <option value="midnight">🌌 Midnight Blue</option>
-            <option value="neon-cyan">💠 Cyber Cyan</option>
-            <option value="neon-violet">🔮 Neon Violet</option>
-            <option value="emerald-pulse">🌿 Emerald Pulse</option>
-          </select>
-        </div>
-      </div>
 
       <div class="card" id="authView">
         <div class="row">
@@ -740,13 +742,8 @@
       }
     }
 
-    $("workerInput").value = localStorage.getItem("pc_url") || DEFAULT_WORKER;
-    $("workerInput").onchange = () => localStorage.setItem("pc_url", apiBase());
-
     function apiBase() {
-      const u = ($("workerInput").value || DEFAULT_WORKER).trim().replace(/\/+$/, "");
-      localStorage.setItem("pc_url", u);
-      return u;
+      return DEFAULT_WORKER;
     }
 
     function setMsg(id, text, err = false) {
@@ -827,7 +824,7 @@
 
     async function callApi(path, opts = {}) {
       const base = apiBase();
-      if (!base) throw new Error("আগে Worker API URL দিন");
+      if (!base) throw new Error("Worker API URL configured নেই");
       opts.headers = Object.assign({}, opts.headers);
       if (token && !path.startsWith("/auth/")) {
         opts.headers.Authorization = "Bearer " + token;
