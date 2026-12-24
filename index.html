@@ -47,7 +47,11 @@
       --accent2: #10b981;
     }
 
-    * { box-sizing: border-box; font-family: Inter, system-ui, -apple-system, sans-serif; }
+    * {
+      box-sizing: border-box;
+      font-family: Inter, system-ui, -apple-system, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
     body {
       margin: 0;
       background: radial-gradient(circle at top right, var(--bg-glow), var(--bg) 58%);
@@ -77,11 +81,54 @@
     }
     input[type="file"] { width: 100%; max-width: 100%; font-size: 13px; }
     input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+
+    button,
+    .nav-btns button,
+    .tick-inline,
+    .tick-inline label,
+    .badge {
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
     button {
+      position: relative;
       background: linear-gradient(135deg, var(--accent), var(--accent2));
       color: #04101c; border: 0; border-radius: 11px; padding: 10px 16px;
       font-weight: 700; font-size: 13.5px; cursor: pointer; max-width: 100%;
+      transition: transform 0.12s ease, opacity 0.18s ease, filter 0.18s ease, box-shadow 0.18s ease;
+      will-change: transform;
     }
+    button:active:not(:disabled) {
+      transform: scale(0.96);
+      filter: brightness(0.92);
+    }
+    button:disabled {
+      opacity: 0.72;
+      cursor: not-allowed;
+      transform: none;
+    }
+    button.is-loading {
+      pointer-events: none;
+      opacity: 0.82;
+    }
+    button.is-loading::after {
+      content: "";
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      margin-left: 8px;
+      border: 2px solid currentColor;
+      border-right-color: transparent;
+      border-radius: 50%;
+      vertical-align: -2px;
+      animation: btnSpin 0.7s linear infinite;
+    }
+    @keyframes btnSpin {
+      to { transform: rotate(360deg); }
+    }
+
     button.sec { background: transparent; color: var(--text); border: 1px solid var(--border); }
     button.dg { background: var(--err); color: #fff; }
     button.warn { background: var(--warn); color: #111827; }
@@ -468,6 +515,23 @@
     const editingBuckets = new Set();
     const realKeysByBucket = new Map();
 
+    function setButtonLoading(btn, loading, loadingText = "Loading...") {
+      if (!btn) return;
+      if (loading) {
+        if (!btn.dataset.origText) btn.dataset.origText = btn.textContent;
+        btn.disabled = true;
+        btn.classList.add("is-loading");
+        btn.textContent = loadingText;
+      } else {
+        btn.disabled = false;
+        btn.classList.remove("is-loading");
+        if (btn.dataset.origText) {
+          btn.textContent = btn.dataset.origText;
+          delete btn.dataset.origText;
+        }
+      }
+    }
+
     function makePreview(key) {
       const k = String(key || "").trim();
       if (!k) return "";
@@ -673,12 +737,13 @@
     }
 
     $("btnUnlockSite").onclick = async () => {
+      const btn = $("btnUnlockSite");
       const pass = $("siteGatePass").value;
       if (!pass) {
         setMsg("siteGateMsg", "Password দিন", true);
         return;
       }
-      $("btnUnlockSite").disabled = true;
+      setButtonLoading(btn, true, "Unlocking");
       setMsg("siteGateMsg", "Verifying...", false);
       try {
         const res = await fetch(apiBase() + "/auth/site-unlock", {
@@ -696,7 +761,7 @@
       } catch (e) {
         setMsg("siteGateMsg", e.message || "Wrong password", true);
       } finally {
-        $("btnUnlockSite").disabled = false;
+        setButtonLoading(btn, false);
       }
     };
 
@@ -746,7 +811,9 @@
     };
 
     $("btnAuthSubmit").onclick = async () => {
+      const btn = $("btnAuthSubmit");
       setMsg("authMsg", "", false);
+      setButtonLoading(btn, true, authMode === "login" ? "Logging in" : "Creating");
       try {
         const endpoint = authMode === "login" ? "/auth/login" : "/auth/register";
         const payload = {
@@ -767,6 +834,8 @@
         await enterConsole();
       } catch (e) {
         setMsg("authMsg", e.message, true);
+      } finally {
+        setButtonLoading(btn, false);
       }
     };
 
@@ -824,6 +893,8 @@
     }
 
     $("btnSaveProfile").onclick = async () => {
+      const btn = $("btnSaveProfile");
+      setButtonLoading(btn, true, "Saving");
       try {
         await callApi("/me/profile", {
           method: "POST",
@@ -838,6 +909,8 @@
         setMsg("profMsg", "Profile updated ✓");
       } catch (e) {
         setMsg("profMsg", e.message, true);
+      } finally {
+        setButtonLoading(btn, false);
       }
     };
 
@@ -894,6 +967,7 @@
             const targetUsername = btn.dataset.saveRole;
             const sel = grid.querySelector(`[data-role-user="${targetUsername}"]`);
             const chosenRole = sel ? sel.value : "member";
+            setButtonLoading(btn, true, "Saving");
             try {
               await callApi("/me/owner-panel/role", {
                 method: "POST",
@@ -904,6 +978,8 @@
               loadOwnerPanel();
             } catch (e) {
               setMsg("roleMsg", e.message, true);
+            } finally {
+              setButtonLoading(btn, false);
             }
           };
         });
@@ -913,10 +989,12 @@
     }
 
     $("btnSaveGateConfig").onclick = async () => {
+      const btn = $("btnSaveGateConfig");
       const enabled = $("gateStateSelect").value === "on";
       const durationUnit = $("gateDurationUnit").value;
       const durationValue = Math.max(1, Number($("gateDurationVal").value || 1));
       const customPassword = $("gateCustomPass").value;
+      setButtonLoading(btn, true, "Saving");
       try {
         const res = await callApi("/me/owner-panel/gate", {
           method: "POST",
@@ -933,6 +1011,8 @@
         setMsg("gateMsg", enabled ? "Gate Pass turned ON ✓" : "Gate Pass turned OFF ✓");
       } catch (e) {
         setMsg("gateMsg", e.message, true);
+      } finally {
+        setButtonLoading(btn, false);
       }
     };
 
@@ -1062,6 +1142,7 @@
           const id = btn.dataset.togglePause;
           const currentlyPaused = btn.dataset.paused === "1";
           const nextPaused = !currentlyPaused;
+          setButtonLoading(btn, true, nextPaused ? "Pausing" : "Resuming");
           try {
             await callApi(`/me/buckets/${id}`, {
               method: "PUT",
@@ -1072,6 +1153,8 @@
             loadBuckets();
           } catch (e) {
             setMsg("bktMsg", e.message, true);
+          } finally {
+            setButtonLoading(btn, false);
           }
         };
       });
@@ -1085,6 +1168,7 @@
           const boundFlag = flagEl ? flagEl.value : "yes";
           const links = parseDomainLinks(domEl ? domEl.value : "");
           const val = boundFlag === "no" ? "*" : links.join(", ");
+          setButtonLoading(btn, true, "Saving");
           try {
             await callApi(`/me/buckets/${id}`, {
               method: "PUT",
@@ -1100,6 +1184,8 @@
             loadBuckets();
           } catch (e) {
             setMsg("bktMsg", e.message, true);
+          } finally {
+            setButtonLoading(btn, false);
           }
         };
       });
@@ -1108,6 +1194,7 @@
         btn.onclick = async () => {
           const id = btn.dataset.rotate;
           if (!confirm("নতুন API Key জেনারেট করলে পুরোনো Key কাজ করবে না। নিশ্চিত?")) return;
+          setButtonLoading(btn, true, "Rotating");
           try {
             const res = await callApi(`/me/buckets/${id}`, {
               method: "PUT",
@@ -1125,12 +1212,16 @@
             loadBuckets();
           } catch (e) {
             setMsg("bktMsg", e.message, true);
+          } finally {
+            setButtonLoading(btn, false);
           }
         };
       });
     }
 
     $("btnCreateBucket").onclick = async () => {
+      const btn = $("btnCreateBucket");
+      setButtonLoading(btn, true, "Creating");
       try {
         const bktIdInput = $("bktName").value.trim().toLowerCase();
         const boundFlag = document.querySelector('input[name="newBoundYesNo"]:checked')?.value || "yes";
@@ -1160,6 +1251,8 @@
         await loadBuckets();
       } catch (e) {
         setMsg("bktMsg", e.message, true);
+      } finally {
+        setButtonLoading(btn, false);
       }
     };
 
@@ -1280,10 +1373,15 @@
         b.onclick = async () => {
           const bucketId = $("fileBucketSelect").value;
           if (!confirm("ফাইলটি ডিলিট করলে লিংক বন্ধ হয়ে যাবে। নিশ্চিত?")) return;
-          await callApi(`/me/buckets/${bucketId}/files/${encodeURIComponent(b.dataset.del)}`, { method: "DELETE" });
-          selectedFileKeys.delete(b.dataset.del);
-          loadBucketFiles();
-          loadBuckets();
+          setButtonLoading(b, true, "Deleting");
+          try {
+            await callApi(`/me/buckets/${bucketId}/files/${encodeURIComponent(b.dataset.del)}`, { method: "DELETE" });
+            selectedFileKeys.delete(b.dataset.del);
+            loadBucketFiles();
+            loadBuckets();
+          } finally {
+            setButtonLoading(b, false);
+          }
         };
       });
 
@@ -1298,10 +1396,12 @@
     };
 
     $("btnBulkDelete").onclick = async () => {
+      const btn = $("btnBulkDelete");
       const bucketId = $("fileBucketSelect").value;
       const keys = Array.from(selectedFileKeys);
       if (!bucketId || !keys.length) return;
       if (!confirm(`${keys.length}টি ফাইল ডিলিট করতে চান?`)) return;
+      setButtonLoading(btn, true, "Deleting");
       try {
         await callApi(`/me/buckets/${bucketId}/files/bulk-delete`, {
           method: "POST",
@@ -1312,6 +1412,8 @@
         await Promise.all([loadBucketFiles(), loadBuckets()]);
       } catch (e) {
         alert(e.message);
+      } finally {
+        setButtonLoading(btn, false);
       }
     };
 
@@ -1419,10 +1521,12 @@
     }
 
     $("btnTestUpload").onclick = async () => {
+      const btn = $("btnTestUpload");
       const key = $("testApiKey").value.trim();
       const file = $("testFile").files[0];
       if (!key || !file) return setMsg("testMsg", "API Key এবং ফাইল দুটোই দিন", true);
 
+      setButtonLoading(btn, true, "Uploading");
       setMsg("testMsg", "Uploading...");
       try {
         const fd = new FormData();
@@ -1444,6 +1548,8 @@
         loadBuckets();
       } catch (e) {
         setMsg("testMsg", e.message, true);
+      } finally {
+        setButtonLoading(btn, false);
       }
     };
 
