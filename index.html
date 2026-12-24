@@ -244,11 +244,6 @@
         <div class="row">
           <input id="authUser" placeholder="Username (a-z, 0-9, _)" />
           <input id="authDisplay" placeholder="Display Name" class="hidden" />
-          <select id="authRoleSelect" class="hidden" style="flex:0 1 170px">
-            <option value="member">Role: Member</option>
-            <option value="admin">Role: Admin</option>
-            <option value="owner">Role: Owner</option>
-          </select>
           <input id="authPass" type="password" placeholder="Password (min 8 chars)" />
         </div>
         <button id="btnAuthSubmit">Log in</button>
@@ -733,7 +728,6 @@
       $("tabLogin").className = "sm";
       $("tabReg").className = "sec sm";
       $("authDisplay").classList.add("hidden");
-      $("authRoleSelect").classList.add("hidden");
       $("authHeading").textContent = "Log in to your Developer Console";
       $("btnAuthSubmit").textContent = "Log in";
     };
@@ -743,7 +737,6 @@
       $("tabReg").className = "sm";
       $("tabLogin").className = "sec sm";
       $("authDisplay").classList.remove("hidden");
-      $("authRoleSelect").classList.remove("hidden");
       $("authHeading").textContent = "Create Developer Account";
       $("btnAuthSubmit").textContent = "Create Account";
     };
@@ -751,15 +744,17 @@
     $("btnAuthSubmit").onclick = async () => {
       try {
         const endpoint = authMode === "login" ? "/auth/login" : "/auth/register";
+        const payload = {
+          username: $("authUser").value.trim(),
+          password: $("authPass").value
+        };
+        if (authMode === "register") {
+          payload.displayName = $("authDisplay").value.trim();
+        }
         const data = await callApi(endpoint, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            username: $("authUser").value.trim(),
-            displayName: $("authDisplay").value.trim(),
-            role: $("authRoleSelect").value,
-            password: $("authPass").value
-          })
+          body: JSON.stringify(payload)
         });
         token = data.token;
         localStorage.setItem("pc_tok", token);
@@ -841,7 +836,6 @@
       }
     };
 
-    // Owner Panel Logic
     function renderGateSummary(gate) {
       const isOn = Boolean(gate?.enabled);
       const badge = $("gateStatusBadge");
