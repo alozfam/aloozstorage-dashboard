@@ -255,6 +255,7 @@
         <button class="sec sm" data-tab="sdk">SDK & Test</button>
         <button class="sec sm hidden" id="navOwnerPanelBtn" data-tab="ownerpanel">Owner Panel</button>
         <button class="sec sm" data-tab="profile">Profile</button>
+        <button class="sec sm" data-tab="howto">How to Use</button>
       </div>
     </nav>
 
@@ -473,6 +474,61 @@
           </div>
         </div>
         <div class="msg" id="profMsg"></div>
+      </section>
+
+      <section class="card hidden" id="view-howto">
+        <h2>How to Use AloozStorage</h2>
+        <p>Quick guide in English &amp; বাংলা — what each section does and how to integrate safely.</p>
+
+        <div class="grid" style="margin-top:12px">
+          <div class="box">
+            <strong>1. Buckets &amp; API</strong>
+            <p style="margin:0">
+              <b>EN:</b> Create isolated buckets (BYOT Telegram or Shared pool), generate/rotate API keys, pause keys, and set domain bindings.<br/>
+              <b>BN:</b> প্রতিটি প্রজেক্টের জন্য আলাদা Bucket বানান, API Key কপি/Rotate/Pause করুন এবং Domain Binding ঠিক করুন।
+            </p>
+          </div>
+
+          <div class="box">
+            <strong>2. Uploads &amp; Sites</strong>
+            <p style="margin:0">
+              <b>EN:</b> Browse uploaded images, videos, and files, filter by type or source site, copy share links, generate QR codes, or bulk-delete.<br/>
+              <b>BN:</b> আপলোড হওয়া ছবি, ভিডিও ও ফাইল দেখুন, টাইপ বা সোর্স সাইট দিয়ে খুঁজুন, লিংক/QR শেয়ার করুন বা একসাথে ডিলিট করুন।
+            </p>
+          </div>
+
+          <div class="box">
+            <strong>3. Usage &amp; Logs</strong>
+            <p style="margin:0">
+              <b>EN:</b> Track bucket storage usage, key state, and recent upload, block, or key-rotation events.<br/>
+              <b>BN:</b> Bucket-এর স্টোরেজ ব্যবহার, Key-এর অবস্থা এবং সাম্প্রতিক আপলোড বা ব্লক লগ যাচাই করুন।
+            </p>
+          </div>
+
+          <div class="box">
+            <strong>4. SDK &amp; Test</strong>
+            <p style="margin:0">
+              <b>EN:</b> Test live uploads with an API key and copy the fetch snippet to send <code>FormData</code> with <code>X-API-Key</code>.<br/>
+              <b>BN:</b> API Key দিয়ে সরাসরি ফাইল আপলোড টেস্ট করুন এবং <code>X-API-Key</code> হেডারসহ কোড স্নিপেট কপি করুন।
+            </p>
+          </div>
+
+          <div class="box">
+            <strong>5. Owner Panel &amp; Profile</strong>
+            <p style="margin:0">
+              <b>EN:</b> Admins/owners can toggle the gate pass with expiry timers and manage roles; Profile updates display name, bio, and password.<br/>
+              <b>BN:</b> Admin/Owner Gate Pass অন-অফ ও মেয়াদ সেট করতে পারেন; Profile থেকে নাম, Bio ও পাসওয়ার্ড বদলানো যায়।
+            </p>
+          </div>
+
+          <div class="box">
+            <strong>6. Safe Usage Tips</strong>
+            <p style="margin:0">
+              <b>EN:</b> Keep API keys on your backend when possible, enable domain binding for public sites, and rotate keys if exposed.<br/>
+              <b>BN:</b> পাবলিক সাইটে Domain Binding চালু রাখুন এবং Key ফাঁস হলে দ্রুত Rotate বা Pause করুন।
+            </p>
+          </div>
+        </div>
       </section>
     </main>
   </div>
@@ -846,7 +902,7 @@
       $("navMenu").classList.add("hidden");
       $("navRoleBadge").classList.add("hidden");
       $("authView").classList.remove("hidden");
-      ["buckets", "files", "logs", "sdk", "ownerpanel", "profile"].forEach((t) => $("view-" + t).classList.add("hidden"));
+      ["buckets", "files", "logs", "sdk", "ownerpanel", "profile", "howto"].forEach((t) => $("view-" + t).classList.add("hidden"));
       checkGateAndInit();
     }
 
@@ -859,7 +915,7 @@
     });
 
     function switchTab(tab) {
-      ["buckets", "files", "logs", "sdk", "ownerpanel", "profile"].forEach((t) => {
+      ["buckets", "files", "logs", "sdk", "ownerpanel", "profile", "howto"].forEach((t) => {
         $("view-" + t).classList.toggle("hidden", t !== tab);
       });
       if (tab !== "profile") $("logoutConfirmBox").classList.add("hidden");
