@@ -61,7 +61,6 @@
       position: relative;
     }
 
-    /* Ambient aurora & dot-grid background */
     body::before {
       content: "";
       position: fixed;
@@ -123,6 +122,63 @@
       from { opacity: 0; transform: translateY(10px); }
       to { opacity: 1; transform: translateY(0); }
     }
+
+    /* Login/Register top ALOOZ showcase */
+    .auth-banner {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 16px;
+      align-items: center;
+      padding: 18px;
+      border-radius: 18px;
+      background:
+        linear-gradient(145deg, color-mix(in srgb, var(--accent) 14%, var(--card)), var(--card2) 72%);
+      border: 1px solid color-mix(in srgb, var(--accent) 32%, var(--border));
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.35);
+      animation: fadeUp 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .auth-avatar-frame {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      max-height: 290px;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid color-mix(in srgb, var(--accent) 42%, var(--border));
+      background: #060811;
+      display: grid;
+      place-items: center;
+      position: relative;
+      box-shadow: 0 0 28px color-mix(in srgb, var(--accent2) 22%, transparent);
+      animation: avatarFloat 5.5s ease-in-out infinite;
+    }
+    .auth-avatar-frame img,
+    .auth-avatar-frame svg {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .alooz-vertical {
+      writing-mode: vertical-rl;
+      text-orientation: mixed;
+      font-weight: 900;
+      font-size: clamp(46px, 12vw, 92px);
+      letter-spacing: 0.14em;
+      line-height: 1;
+      user-select: none;
+      -webkit-user-select: none;
+      background: linear-gradient(180deg, #ffffff 0%, var(--accent) 55%, var(--accent2) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 0 20px color-mix(in srgb, var(--accent) 30%, transparent));
+      padding: 6px 2px;
+    }
+    @keyframes avatarFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-5px); }
+    }
+
     .hero-note {
       margin: 12px 0 0;
       padding: 12px 14px;
@@ -370,7 +426,7 @@
       <div class="brand">
         <span class="logo-mark" aria-hidden="true">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-            <path d="M12 2.5L20 6.8V17.2L12 21.5L4 17.2V6.8L12 2.5Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M12 2.5L20 6.8V17.2L12 21.5L4 17.2V6.2L12 2.5Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
             <circle cx="12" cy="12" r="2.6" fill="currentColor"/>
           </svg>
         </span>
@@ -407,6 +463,31 @@
         </div>
         <div id="viewerBody" style="margin-top:10px"></div>
       </section>
+
+      <div class="auth-banner" id="authBanner">
+        <div class="auth-avatar-frame" aria-label="Alooz mascot frame">
+          <svg viewBox="0 0 240 240" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect width="240" height="240" fill="#060811"/>
+            <circle cx="120" cy="126" r="72" fill="url(#glowOrb)" opacity="0.55"/>
+            <path d="M52 132C52 80 82 46 120 46C158 46 188 80 188 132C188 172 162 198 120 198C78 198 52 172 52 132Z" fill="#0b0e17" stroke="rgba(255,255,255,0.14)" stroke-width="2"/>
+            <path d="M62 108C74 62 110 42 138 48C164 54 180 78 182 116C166 95 148 86 122 86C96 86 78 96 62 108Z" fill="#141826"/>
+            <ellipse cx="92" cy="126" rx="13" ry="15" fill="#ffffff"/>
+            <ellipse cx="148" cy="126" rx="13" ry="15" fill="#ffffff"/>
+            <circle cx="94" cy="128" r="8" fill="#070912"/>
+            <circle cx="146" cy="128" r="8" fill="#070912"/>
+            <circle cx="89" cy="121" r="3.5" fill="#ffffff"/>
+            <circle cx="141" cy="121" r="3.5" fill="#ffffff"/>
+            <path d="M107 154C112 162 128 162 133 154" stroke="#f8fafc" stroke-width="3.2" stroke-linecap="round"/>
+            <defs>
+              <radialGradient id="glowOrb" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(120 126) rotate(90) scale(72)">
+                <stop stop-color="#c084fc" stop-opacity="0.7"/>
+                <stop offset="1" stop-color="#060811" stop-opacity="0"/>
+              </radialGradient>
+            </defs>
+          </svg>
+        </div>
+        <div class="alooz-vertical" aria-label="ALOOZ">ALOOZ</div>
+      </div>
 
       <div class="card" id="authView">
         <div class="row">
@@ -1029,6 +1110,7 @@
       $("logoutConfirmBox").classList.add("hidden");
       $("navMenu").classList.add("hidden");
       $("navRoleBadge").classList.add("hidden");
+      $("authBanner").classList.remove("hidden");
       $("authView").classList.remove("hidden");
       ["buckets", "files", "logs", "sdk", "ownerpanel", "profile", "howto"].forEach((t) => $("view-" + t).classList.add("hidden"));
       checkGateAndInit();
@@ -1058,6 +1140,7 @@
     };
 
     async function enterConsole() {
+      $("authBanner").classList.add("hidden");
       $("authView").classList.add("hidden");
       $("navMenu").classList.remove("hidden");
       applyRoleUI(currentUserRole);
