@@ -58,27 +58,109 @@
       color: var(--text);
       min-height: 100vh;
       overflow-x: hidden;
+      position: relative;
     }
+
+    /* Ambient aurora & dot-grid background */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: -25%;
+      background:
+        radial-gradient(circle at 20% 20%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 45%),
+        radial-gradient(circle at 82% 72%, color-mix(in srgb, var(--accent2) 16%, transparent), transparent 48%);
+      pointer-events: none;
+      z-index: 0;
+      animation: auroraDrift 16s ease-in-out infinite alternate;
+    }
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background-image: radial-gradient(rgba(148, 163, 184, 0.14) 1px, transparent 1px);
+      background-size: 26px 26px;
+      mask-image: radial-gradient(circle at 50% 25%, #000 15%, transparent 78%);
+      pointer-events: none;
+      z-index: 0;
+    }
+    @keyframes auroraDrift {
+      0% { transform: translate3d(-2%, -1%, 0) scale(1); }
+      100% { transform: translate3d(3%, 2%, 0) scale(1.06); }
+    }
+
+    .nav, .wrap, .lock-wrap, .modal-backdrop { position: relative; z-index: 1; }
+
     .nav {
       display: flex; justify-content: space-between; align-items: center; gap: 10px;
       max-width: 1060px; margin: 0 auto; padding: 16px;
       border-bottom: 1px solid var(--border); flex-wrap: wrap;
     }
-    .brand { font-weight: 800; font-size: 19px; display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .brand { font-weight: 800; font-size: 19px; display: flex; align-items: center; gap: 9px; flex-shrink: 0; }
+    .logo-mark {
+      width: 32px; height: 32px; border-radius: 10px;
+      display: inline-grid; place-items: center;
+      background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 22%, #0b1222), color-mix(in srgb, var(--accent2) 22%, #0b1222));
+      border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+      box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 25%, transparent);
+      animation: logoPulse 3.6s ease-in-out infinite;
+    }
+    @keyframes logoPulse {
+      0%, 100% { box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 22%, transparent); }
+      50% { box-shadow: 0 0 24px color-mix(in srgb, var(--accent2) 38%, transparent); }
+    }
+
     .nav-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-left: auto; }
     .nav-btns { display: flex; gap: 8px; flex-wrap: wrap; }
-    .wrap { max-width: 1060px; margin: 0 auto; padding: 20px 16px 60px; display: grid; gap: 18px; width: 100%; }
+    .wrap { max-width: 1060px; margin: 0 auto; padding: 20px 16px 36px; display: grid; gap: 18px; width: 100%; }
     .card {
       background: var(--card); backdrop-filter: blur(12px);
       border: 1px solid var(--border); border-radius: 18px; padding: 20px;
       min-width: 0; max-width: 100%;
+      animation: fadeUp 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.25);
     }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .hero-note {
+      margin: 12px 0 0;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px dashed var(--border);
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+    .site-footer {
+      max-width: 1060px;
+      margin: 8px auto 28px;
+      padding: 14px 16px 0;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--muted);
+      position: relative;
+      z-index: 1;
+    }
+    .footer-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--ok); display: inline-block; margin-right: 6px;
+      box-shadow: 0 0 8px var(--ok);
+    }
+
     h1, h2, h3 { margin: 0 0 10px; word-break: break-word; }
     p { margin: 0 0 12px; color: var(--muted); font-size: 14px; word-break: break-word; }
     .row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; min-width: 0; }
     input, select, textarea {
       background: var(--card2); color: var(--text); border: 1px solid var(--border);
       border-radius: 11px; padding: 10px 12px; font-size: 14px; flex: 1 1 180px; min-width: 0; max-width: 100%; outline: none;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease;
     }
     .nav-theme {
       flex: 0 1 auto;
@@ -87,7 +169,10 @@
       border-radius: 10px;
     }
     input[type="file"] { width: 100%; max-width: 100%; font-size: 13px; }
-    input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent);
+    }
 
     button,
     .nav-btns button,
@@ -101,12 +186,23 @@
 
     button {
       position: relative;
+      overflow: hidden;
       background: linear-gradient(135deg, var(--accent), var(--accent2));
       color: #04101c; border: 0; border-radius: 11px; padding: 10px 16px;
       font-weight: 700; font-size: 13.5px; cursor: pointer; max-width: 100%;
       transition: transform 0.12s ease, opacity 0.18s ease, filter 0.18s ease, box-shadow 0.18s ease;
       will-change: transform;
     }
+    button::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(110deg, transparent 20%, rgba(255, 255, 255, 0.28) 50%, transparent 80%);
+      transform: translateX(-140%);
+      transition: transform 0.55s ease;
+      pointer-events: none;
+    }
+    button:hover:not(:disabled)::before { transform: translateX(140%); }
     button:active:not(:disabled) {
       transform: scale(0.96);
       filter: brightness(0.92);
@@ -144,6 +240,11 @@
     .box {
       background: var(--card2); border: 1px solid var(--border);
       border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 8px; min-width: 0;
+      transition: transform 0.16s ease, border-color 0.18s ease;
+    }
+    .box:hover {
+      transform: translateY(-2px);
+      border-color: color-mix(in srgb, var(--accent) 42%, var(--border));
     }
     .key-line {
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
@@ -203,8 +304,14 @@
       background: var(--card); backdrop-filter: blur(12px);
       border: 1px solid var(--border); border-radius: 20px; padding: 26px 22px;
       text-align: center;
+      animation: fadeUp 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
-    .lock-icon { font-size: 32px; margin-bottom: 10px; }
+    .lock-icon {
+      width: 54px; height: 54px; margin: 0 auto 12px; border-radius: 16px;
+      display: grid; place-items: center;
+      background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 22%, #0b1222), color-mix(in srgb, var(--accent2) 22%, #0b1222));
+      border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+    }
     .lock-card input { width: 100%; margin-bottom: 12px; }
     .lock-card button { width: 100%; }
 
@@ -216,6 +323,7 @@
     .modal-card {
       width: 100%; max-width: 430px; background: var(--card);
       border: 1px solid var(--border); border-radius: 18px; padding: 20px;
+      animation: fadeUp 0.22s ease both;
     }
     .qr-box {
       background: #ffffff; padding: 10px; border-radius: 12px;
@@ -226,14 +334,23 @@
       border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 4px;
     }
     .theme-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
   </style>
 </head>
 <body data-theme="midnight">
   <div class="lock-wrap" id="siteGateView">
     <div class="lock-card">
-      <div class="lock-icon">🔒</div>
+      <div class="lock-icon" aria-hidden="true">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
+          <path d="M12 2L20 6.2V17.8L12 22L4 17.8V6.2L12 2Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+          <path d="M12 12L20 6.2M12 12V22M12 12L4 6.2" stroke="currentColor" stroke-width="1.5" opacity="0.75"/>
+        </svg>
+      </div>
       <h2 style="margin-bottom:4px">AloozStorage</h2>
-      <p style="margin-bottom:16px">Private area. Enter the password to continue.</p>
+      <p style="margin-bottom:16px">Edge-backed buckets, scoped API keys &amp; instant share links.</p>
       <input id="siteGatePass" type="password" placeholder="Password" autocomplete="current-password" />
       <button id="btnUnlockSite" type="button">Unlock</button>
       <div class="msg" id="siteGateMsg"></div>
@@ -251,16 +368,22 @@
   <div id="protectedApp" class="hidden">
     <nav class="nav">
       <div class="brand">
-        📦 AloozStorage
+        <span class="logo-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+            <path d="M12 2.5L20 6.8V17.2L12 21.5L4 17.2V6.8L12 2.5Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+            <circle cx="12" cy="12" r="2.6" fill="currentColor"/>
+          </svg>
+        </span>
+        AloozStorage
         <span class="badge">Cloud KV</span>
         <span class="badge role hidden" id="navRoleBadge">MEMBER</span>
       </div>
       <div class="nav-right">
         <div class="nav-btns hidden" id="navMenu">
-          <button class="sec sm" data-tab="buckets">Buckets & API</button>
-          <button class="sec sm" data-tab="files">Uploads & Sites</button>
-          <button class="sec sm" data-tab="logs">Usage & Logs</button>
-          <button class="sec sm" data-tab="sdk">SDK & Test</button>
+          <button class="sec sm" data-tab="buckets">Buckets &amp; API</button>
+          <button class="sec sm" data-tab="files">Uploads &amp; Sites</button>
+          <button class="sec sm" data-tab="logs">Usage &amp; Logs</button>
+          <button class="sec sm" data-tab="sdk">SDK &amp; Test</button>
           <button class="sec sm hidden" id="navOwnerPanelBtn" data-tab="ownerpanel">Owner Panel</button>
           <button class="sec sm" data-tab="profile">Profile</button>
           <button class="sec sm" data-tab="howto">How to Use</button>
@@ -298,6 +421,9 @@
         </div>
         <button id="btnAuthSubmit">Log in</button>
         <div class="msg" id="authMsg"></div>
+        <div class="hero-note">
+          <strong>About AloozStorage:</strong> Create isolated storage buckets, bind allowed site origins, pause or rotate API keys anytime, and share uploaded media via clean preview links or QR codes.
+        </div>
       </div>
 
       <section class="card hidden" id="view-buckets">
@@ -321,7 +447,7 @@
             <label><input type="radio" name="newBoundYesNo" value="no" /> No</label>
           </div>
           <input id="bktDomains" placeholder="Bind Domains full links (e.g. https://mysite.com, https://app.com/upload)" value="*" />
-          <button id="btnCreateBucket">Create Bucket & API Key</button>
+          <button id="btnCreateBucket">Create Bucket &amp; API Key</button>
         </div>
 
         <div id="createdKeyAlert" class="box hidden" style="border-color:var(--ok);margin-top:10px">
@@ -333,14 +459,14 @@
         </div>
         <div class="msg" id="bktMsg"></div>
 
-        <h3 style="margin-top:22px">Your Active Buckets & Domain Bindings</h3>
+        <h3 style="margin-top:22px">Your Active Buckets &amp; Domain Bindings</h3>
         <div class="grid" id="bucketGrid"></div>
       </section>
 
       <section class="card hidden" id="view-files">
         <div class="row" style="justify-content:space-between;align-items:center">
           <div>
-            <h2>Uploaded Files & Source Sites</h2>
+            <h2>Uploaded Files &amp; Source Sites</h2>
             <p style="margin:0">কোন ওয়েবসাইট থেকে কোন ফাইল আপলোড হয়েছে তা এখানে দেখা যাবে।</p>
           </div>
           <div class="row" style="margin:0">
@@ -370,7 +496,7 @@
       <section class="card hidden" id="view-logs">
         <div class="row" style="justify-content:space-between;align-items:center">
           <div>
-            <h2>Upload Usage & Activity Logs</h2>
+            <h2>Upload Usage &amp; Activity Logs</h2>
             <p style="margin:0">Bucket-এর স্টোরেজ ব্যবহার ও সাম্প্রতিক অ্যাক্টিভিটি লগ দেখুন।</p>
           </div>
           <div class="row" style="margin:0">
@@ -409,7 +535,7 @@
       <section class="card hidden" id="view-ownerpanel">
         <div class="row" style="justify-content:space-between;align-items:center">
           <div>
-            <h2>Owner Panel — Gate Pass & Roles</h2>
+            <h2>Owner Panel — Gate Pass &amp; Roles</h2>
             <p style="margin:0">Gate Pass অন/অফ, সময়সীমা (Hours / Days / Weeks / Unlimited) এবং Admin, Owner, Member রোল কন্ট্রোল করুন।</p>
           </div>
           <button class="sec sm" type="button" id="btnRefreshOwnerPanel">↻ Refresh</button>
@@ -417,7 +543,7 @@
 
         <div class="box" style="margin-top:10px">
           <div style="font-size:12.5px;color:var(--muted)" id="envOwnerInfo">
-            Env/Secret Owner & Admins: Checking...
+            Env/Secret Owner &amp; Admins: Checking...
           </div>
         </div>
 
@@ -445,7 +571,7 @@
           <div class="msg" id="gateMsg"></div>
         </div>
 
-        <h3 style="margin-top:20px">Users & Roles (Admin / Owner / Member)</h3>
+        <h3 style="margin-top:20px">Users &amp; Roles (Admin / Owner / Member)</h3>
         <div class="grid" id="ownerUsersGrid"></div>
         <div class="msg" id="roleMsg"></div>
       </section>
@@ -533,6 +659,11 @@
         </div>
       </section>
     </main>
+
+    <footer class="site-footer">
+      <span><span class="footer-dot"></span>AloozStorage · Multi-bucket media console</span>
+      <span>Domain-locked uploads · Key pause &amp; rotation</span>
+    </footer>
   </div>
 
   <div class="modal-backdrop hidden" id="shareModal">
